@@ -1,0 +1,155 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { RequireAuth } from "@/components/RequireAuth";
+import { Badge, Button, Card, Disclaimer, Field, PageHeader, inputClass } from "@/components/ui";
+import { api } from "@/lib/api";
+
+export default function ConsultPage() {
+  return <RequireAuth roles={["patient"]}><AppShell><Consult /></AppShell></RequireAuth>;
+}
+
+function Consult() {
+  const [langs, setLangs] = useState<any[]>([]); const [status, setStatus] = useState<any>(null);
+  const [patientLang, setPatientLang] = useState("te"); const [doctorLang, setDoctorLang] = useState("en");
+  const [patientConsent, setPatientConsent] = useState(false); const [doctorConsent, setDoctorConsent] = useState(false);
+  const [doctorName, setDoctorName] = useState(""); const [consultationId, setConsultationId] = useState<string | null>(null);
+  const [turns, setTurns] = useState<any[]>([]);
+  const [input, setInput] = useState(""); const [speaker, setSpeaker] = useState<"patient" | "doctor">("patient");
+  const [micOn, setMicOn] = useState(false); const [micAvailable, setMicAvailable] = useState(false);
+  const [muted, setMuted] = useState(false); const [voiceOn, setVoiceOn] = useState(true);
+  const [summary, setSummary] = useState<any>(null); const [err, setErr] = useState("");
+  const recogRef = useRef<any>(null);
+
+  useEffect(() => {
+    api.languages().then(l => setLangs(l.languages)).catch(() => {});
+    api.providerStatus().then(setStatus).catch(() => {});
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    setMicAvailable(!!SR);
+  }, []);
+
+  async function start() {
+    setErr("");
+    try {
+      const c = await api.startConsultation({ doctor_name: doctorName, patient_language: patientLang, doctor_language: doctorLang, patient_consent: patientConsent, doctor_consent: doctorConsent, reason: "" });
+      setConsultationId(c.id); setTurns([]);
+    } catch (ex: any) { setErr(ex.message); }
+  }
+
+  async function sendTurn() {
+    if (!consultationId || !input.trim()) return;
+    const originalLang = speaker === "patient" ? patientLang : doctorLang;
+    const target = speaker === "patient" ? doctorLang : patientLang;
+    try {
+      const t = await api.addTurn(consultationId, { speaker, original_language: originalLang, original_text: input, target_language: target, consent_confirmed: patientConsent && doctorConsent });
+      setTurns(prev => [...prev, t]);
+      if (voiceOn && !muted) speak(t.translated_text, target);
+      setInput("");
+    } catch (ex: any) { setErr(ex.message); }
+  }
+
+  function speak(text: string, lang: string) {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = lang;
+      synth.speak(u);
+    } catch {}
+  }
+  function pauseSpeech() { try { window.speechSynthesis.pause(); } catch {} }
+  function resumeSpeech() { try { window.speechSynthesis.resume(); } catch {} }
+
+  function toggleMic() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { setErr("This browser does not support live speech recognition. Use text simulation mode."); return; }
+    if (micOn) { recogRef.current?.stop(); setMicOn(false); return; }
+    const r = new SR(); r.lang = speaker === "patient" ? patientLang : doctorLang; r.interimResults = false; r.continuous = false;
+    r.onresult = (e: any) => { setInput(prev => (prev ? prev + " " : "") + e.results[0][0].transcript); };
+    r.onend = () => setMicOn(false);
+    r.onerror = () => { setMicOn(false); setErr("Microphone/speech error. Audio capture requires explicit consent."); };
+    recogRef.current = r; r.start(); setMicOn(true);
+  }
+
+  async function makeSummary() { if (consultationId) setSummary(await api.consultationSummary(consultationId)); }
+  async function confirmSummary() { if (summary) { const r = await api.confirmSummary(summary.id, { note: "Reviewed by user" }); setSummary({ ...summary, status: r.status }); } }
+
+  const langName = (c: string) => langs.find(l => l.code === c)?.name || c;
+
+  return (
+    <div>
+      <PageHeader title="Multilingual consultation assistant" subtitle="Live text + voice translation. Original preserved separately. Consent first; nothing verified automatically." />
+      <Disclaimer />
+      {status && (
+        <Card className="mt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={status.simulation_mode ? "warn" : "success"}>{status.simulation_mode ? "Simulation mode" : status.translation_provider}</Badge>
+            <span className="text-xs text-slate-500">speech: {status.speech_provider} · translation: {status.translation_provider} · tts: {status.tts_provider}</span>
+          </div>
+          <p className="mt-2 text-xs text-slate-600">{status.honest_status}</p>
+          <p className="mt-1 text-xs text-slate-600">{status.human_interpreter_fallback}</p>
+          <p className="mt-1 text-xs text-slate-500">Audio capture only after explicit consent · microphone indicator · audio retention off by default · no background listening.</p>
+        </Card>
+      )}
+
+      <Card className="mt-4">
+        <h2 className="mb-3 font-semibold">1. Languages & consent</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Patient language"><select className={inputClass} value={patientLang} onChange={e => setPatientLang(e.target.value)}>{langs.map(l => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}</select></Field>
+          <Field label="Doctor language"><select className={inputClass} value={doctorLang} onChange={e => setDoctorLang(e.target.value)}>{langs.map(l => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}</select></Field>
+          <Field label="Doctor name (optional)"><input className={inputClass} value={doctorName} onChange={e => setDoctorName(e.target.value)} /></Field>
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={patientConsent} onChange={e => setPatientConsent(e.target.checked)} /> I (patient) consent to capture audio/text for this consultation.</label>
+        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={doctorConsent} onChange={e => setDoctorConsent(e.target.checked)} /> The doctor consents to capture for this consultation.</label>
+        <div className="mt-3"><Button onClick={start} disabled={!patientConsent || !doctorConsent}>Start consultation</Button></div>
+        {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
+      </Card>
+
+      {consultationId && (
+        <>
+          <Card className="mt-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-semibold">2. Live conversation {micOn && <Badge tone="danger">● microphone on</Badge>}</h2>
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setVoiceOn(v => !v)}>{voiceOn ? "Voice output on" : "Voice output off"}</Button>
+                <Button variant="secondary" onClick={() => setMuted(m => !m)}>{muted ? "Unmute" : "Mute"}</Button>
+                <Button variant="secondary" onClick={pauseSpeech}>Pause speech</Button>
+                <Button variant="secondary" onClick={resumeSpeech}>Resume</Button>
+              </div>
+            </div>
+            <div className="space-y-3">
+              {turns.map((t, i) => (
+                <div key={i} className={`rounded-lg p-3 text-sm ${t.speaker === "patient" ? "bg-lavender-50" : "bg-teal-50"}`}>
+                  <div className="flex items-center justify-between"><strong>{t.speaker}</strong><Badge tone={t.uncertain ? "warn" : "success"}>{t.uncertain ? "translation uncertain" : `confidence ${(t.confidence ?? 0).toFixed(2)}`}</Badge></div>
+                  <p className="mt-1 text-xs text-slate-500">[{langName(t.original_language)}] original: {t.original_text}</p>
+                  <p className="mt-1">[{langName(t.target_language)}] translated: {t.translated_text}</p>
+                  <button className="mt-1 text-xs text-lavender-600 underline" onClick={() => speak(t.translated_text, t.target_language)}>Replay translation</button>
+                </div>
+              ))}
+              {!turns.length && <p className="text-sm text-slate-500">No turns yet. Type or speak.</p>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <select className={inputClass + " max-w-[10rem]"} value={speaker} onChange={e => setSpeaker(e.target.value as any)}><option value="patient">Patient speaking</option><option value="doctor">Doctor speaking</option></select>
+              <input className={inputClass + " flex-1"} value={input} onChange={e => setInput(e.target.value)} placeholder="Type a turn (text simulation) or use mic…" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); sendTurn(); } }} />
+              <Button variant="secondary" onClick={toggleMic} disabled={!micAvailable}>{micOn ? "Stop mic" : "Mic"}</Button>
+              <Button onClick={sendTurn}>Send turn</Button>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
+          </Card>
+
+          <Card className="mt-4">
+            <h2 className="mb-2 font-semibold">3. Consultation Memory Mode</h2>
+            <p className="text-sm text-slate-500">Generate a structured draft. You must review & confirm before it's stored in permanent medical memory.</p>
+            <div className="mt-3 flex gap-2"><Button onClick={makeSummary}>Generate draft summary</Button></div>
+            {summary && (
+              <div className="mt-3 rounded-lg border border-lavender-100 p-3">
+                <pre className="max-h-72 overflow-auto rounded-lg bg-slate-50 p-2 text-xs">{JSON.stringify(summary.structured, null, 2)}</pre>
+                <Button className="mt-2" onClick={confirmSummary} disabled={summary.status === "confirmed"}>{summary.status === "confirmed" ? "Confirmed" : "Review & confirm → store"}</Button>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

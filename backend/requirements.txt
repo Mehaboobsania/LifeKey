@@ -1,0 +1,36 @@
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+sqlalchemy>=2.0,<3.0
+alembic>=1.13,<2.0
+pydantic>=2.7,<3.0
+pydantic-settings>=2.3,<3.0
+python-multipart>=0.0.9
+PyJWT>=2.8,<3.0
+bcrypt>=4.1,<5.0
+email-validator>=2.1,<3.0
+pypdf>=4.0,<6.0
+Pillow>=10.0,<12.0
+reportlab>=4.0,<5.0
+qrcode>=7.4,<9.0
+httpx>=0.27,<1.0
+websockets>=12.0,<16.0
+itsdangerous>=2.1,<3.0
+
+# PostgreSQL driver (production / docker-compose). SQLite used for zero-dependency local run.
+psycopg[binary]>=3.1,<4.0
+
+# Testing
+pytest>=8.0,<9.0
+pytest-asyncio>=0.23,<1.0
+
+# Optional OCR engines (install separately if desired):
+#   pytesseract + system Tesseract binary, or paddleocr
+# pytesseract>=0.3.13
+# paddleocr>=2.7
+
+# Optional background jobs
+celery>=5.3,<6.0
+
+cryptography>=42.0
+
+redis>=5.0

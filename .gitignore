@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.next/
+out/
+dist/
+build/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+
+# Database & storage artifacts
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+storage/files/
+storage/exports/
+storage/lifekey.db*
+!storage/.gitkeep
+!storage/files/.gitkeep
+
+# Caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

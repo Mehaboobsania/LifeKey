@@ -1,0 +1,1 @@
+"""LIFEKEY backend application package."""

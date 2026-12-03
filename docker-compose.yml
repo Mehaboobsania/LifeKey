@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lifekey-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lifekey}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lifekey}
+      POSTGRES_DB: ${POSTGRES_DB:-lifekey}
+    ports:
+      - "5432:5432"
+    volumes:
+      - lifekey_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lifekey}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: lifekey-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: lifekey-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lifekey}:${POSTGRES_PASSWORD:-lifekey}@db:5432/${POSTGRES_DB:-lifekey}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      STORAGE_DIR: /app/storage/files
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      BACKEND_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - lifekey_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: >
+      sh -c "alembic -c /app/migrations/alembic.ini upgrade head
+             && python -m app.services.seed_cli
+             && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: lifekey-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  lifekey_pgdata:
+  lifekey_storage:
