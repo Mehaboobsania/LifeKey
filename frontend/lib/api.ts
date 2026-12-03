@@ -180,3 +180,4 @@ export async function downloadWithAuth(url: string, filename: string) {
   a.href = objUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(objUrl);
 }
+

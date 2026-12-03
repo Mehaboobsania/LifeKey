@@ -22,6 +22,7 @@ from app.models import (
     FamilyRelationship,
     LaboratoryResult,
     LaboratoryTest,
+    Location,
     MedicalCondition,
     MedicalEvent,
     MedicalIdentity,
@@ -111,16 +112,22 @@ def seed(db: Session) -> None:
     db.add(Medication(patient_id=patient.id, name="Amlodipine", dosage="5 mg", frequency="once daily", route="oral", start_date=date(2018, 2, 1), status="active", verification_status="provider_verified"))
     db.flush()
 
+    hospital_loc = Location(name="Synthetic City Hospital", type="hospital", address="123 Synthetic Road", city="Hyderabad", country="India")
+    lab_loc = Location(name="Synthetic Pathology Lab", type="lab", address="45 Synthetic Lane", city="Hyderabad", country="India")
+    db.add(hospital_loc); db.add(lab_loc); db.flush()
+
     def evt(t, title, d, **kw):
         db.add(MedicalEvent(patient_id=patient.id, event_type=t, title=title, event_date=d,
                             verification_status=kw.get("verification_status", "provider_verified"),
-                            source_type=kw.get("source_type", "provider_verified"), provider=kw.get("provider", ""), description=kw.get("description", "")))
+                            source_type=kw.get("source_type", "provider_verified"), provider=kw.get("provider", ""), description=kw.get("description", ""),
+                            hospital=kw.get("hospital", "Synthetic City Hospital"),
+                            location_id=(lab_loc.id if kw.get("lab") else hospital_loc.id)))
 
     evt("consultation", "Routine check-up", date(2024, 1, 15), provider="Dr. Rajesh Kumar", description="Blood pressure review; medication adjusted.")
     evt("surgery", "Appendectomy", date(2010, 5, 20), description="Laparoscopic appendectomy.")
     evt("hospitalization", "Hospitalisation for hypertensive episode", date(2019, 11, 3))
     evt("consultation", "Diabetes follow-up", date(2024, 6, 10), provider="Dr. Rajesh Kumar", description="HbA1c reviewed.")
-    evt("lab_test", "HbA1c 5.9 %", date(2024, 6, 10))
+    evt("lab_test", "HbA1c 5.9 %", date(2024, 6, 10), lab=True, hospital="Synthetic Pathology Lab")
     evt("patient_reported", "Mild headache", date(2024, 9, 1), verification_status="patient_reported", source_type="patient_reported")
     db.flush()
 
@@ -128,7 +135,7 @@ def seed(db: Session) -> None:
     for d, val in [(date(2023, 6, 1), 6.2), (date(2024, 6, 10), 5.9)]:
         test = LaboratoryTest(patient_id=patient.id, name="HbA1c"); db.add(test); db.flush()
         db.add(LaboratoryResult(patient_id=patient.id, test_id=test.id, test_name="HbA1c", value=str(val), value_numeric=val,
-                                unit="%", result_date=d, verification_status="provider_verified"))
+                                unit="%", result_date=d, verification_status="provider_verified", location_id=lab_loc.id))
     db.flush()
 
     # a seeded conflict to demonstrate the Conflict Resolution Queue (nothing silently overwritten)
@@ -232,5 +239,8 @@ def _synthetic_discharge_pdf() -> bytes:
         c.drawString(50, y, line); y -= 16
     c.showPage(); c.save()
     return buf.getvalue()
+
+
+
 
 
