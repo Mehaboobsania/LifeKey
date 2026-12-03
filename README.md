@@ -289,3 +289,4 @@ LIFEKEY/
 
 Synthetic demo data; no real clinical validation; no real OCR engine bundled (optional adapters); local simulation for speech/translation without providers; no real ABDM/lab/email integration without credentials; no real-time multi-server collab; in-memory rate limit; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
 
+

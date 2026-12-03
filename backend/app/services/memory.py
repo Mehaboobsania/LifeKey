@@ -24,6 +24,7 @@ def add_event(
     source_document_id: str | None = None,
     created_by: str | None = None,
     provenance: Provenance | None = None,
+    location_id: str | None = None,
 ) -> MedicalEvent:
     evt = MedicalEvent(
         patient_id=patient_id,
@@ -39,6 +40,7 @@ def add_event(
         source_document_id=source_document_id,
         created_by=created_by,
         provenance_id=provenance.id if provenance else None,
+        location_id=location_id,
     )
     db.add(evt)
     db.flush()
@@ -73,3 +75,4 @@ def link(
     db.add(edge)
     db.flush()
     return edge
+

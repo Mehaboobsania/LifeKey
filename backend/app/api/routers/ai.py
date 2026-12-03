@@ -57,10 +57,18 @@ def chat(payload: ChatRequest, patient_id: str | None = None, principal: Princip
     record_audit(db, "ai_chat_query", actor=principal.user, resource_type="ai_conversation", resource_id=conversation.id, patient_id=patient.id)
     db.commit()
 
+    abstained = len(chunks) == 0
+    evidence_trail = [
+        {"n": i + 1, "used_for": "grounding", "source_type": c.source_type, "document_id": c.document_id,
+         "document_title": c.document_title, "page": c.page, "source_date": c.source_date,
+         "verification_status": c.verification_status, "score": round(c.score, 3), "excerpt": c.text[:200]}
+        for i, c in enumerate(chunks)
+    ]
     return ChatResponse(
         answer=result.text, citations=citations, grounded=result.grounded,
         not_medical_advice=NOT_MEDICAL_ADVICE, conversation_id=conversation.id,
         ai_provider=result.provider, information_available=len(chunks) > 0,
+        evidence_trail=evidence_trail, abstained=abstained,
     )
 
 
@@ -171,3 +179,25 @@ def _format_item(it) -> str:
         parts = [f"{k}: {v}" for k, v in it.items() if v not in (None, "", [], {})]
         return "- " + "; ".join(parts)
     return "- " + str(it)
+
+
+@router.post("/ai/messages/{message_id}/correct")
+def correct_ai_message(message_id: str, corrected: str, principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """User corrects an AI answer; correction recorded (audited); does not alter source records."""
+    from app.core.audit import record_audit
+    from app.models import AIMessage
+
+    msg = db.get(AIMessage, message_id)
+    if not msg:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="Message not found.")
+    conv = db.get(AIConversation, msg.conversation_id)
+    if not conv or conv.user_id != principal.user.id:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=403, detail="Not your conversation.")
+    record_audit(db, "ai_answer_corrected", actor=principal.user, resource_type="ai_message", resource_id=message_id,
+                 patient_id=conv.patient_id, metadata={"corrected": corrected[:1000]})
+    db.commit()
+    return {"status": "correction_recorded", "note": "Correction logged for review; source medical records unchanged; nothing fabricated."}

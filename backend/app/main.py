@@ -70,6 +70,7 @@ async def safe_errors(request: Request, exc: Exception):  # noqa: ANN001
 from app.api.routers import (  # noqa: E402
     admin, ai, analytics, audit, auth, conflicts, consent, consultations, doctor,
     documents, emergency, events, export, family, integrations, patients, sharing,
+    locations, memory_extra, caretasks,
 )
 
 PREFIX = settings.API_V1_PREFIX
@@ -90,6 +91,9 @@ app.include_router(integrations.router, prefix=PREFIX)
 app.include_router(export.router, prefix=PREFIX)
 app.include_router(admin.router, prefix=PREFIX)
 app.include_router(sharing.router, prefix=PREFIX)
+app.include_router(locations.router, prefix=PREFIX)
+app.include_router(memory_extra.router, prefix=PREFIX)
+app.include_router(caretasks.router, prefix=PREFIX)
 
 
 @app.get("/health", tags=["system"])
@@ -101,3 +105,5 @@ def health():
 def root():
     return {"name": "LIFEKEY", "docs": "/docs", "health": "/health", "api": PREFIX,
             "notice": "Information from your own records; not medical advice."}
+
+

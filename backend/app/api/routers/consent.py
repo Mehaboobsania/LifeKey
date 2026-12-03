@@ -59,7 +59,8 @@ def scopes():
 def make_sharing_link(payload: ConsentGrantRequest, principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
     p = patient_for_user(db, principal.user)
     tok = create_sharing_link(db, p.id, scope=payload.scope, record_ids=payload.record_ids, purpose=payload.purpose,
-                              ttl_hours=72, created_by=principal.user)
+                              ttl_hours=72, created_by=principal.user, max_uses=None)
     db.commit()
     return {"token": tok.token, "scope": tok.scope, "expires_at": tok.expires_at.isoformat() if tok.expires_at else None,
             "url": f"/shared/{tok.token}"}
+

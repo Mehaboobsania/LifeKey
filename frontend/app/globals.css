@@ -9,3 +9,11 @@ body { @apply bg-slate-50 text-slate-800 antialiased; font-family: ui-sans-serif
 :focus-visible { @apply outline-none ring-2 ring-lavender-400 ring-offset-1; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; } }
+
+/* Accessibility modes */
+.lk-large-text { font-size: 1.15rem; }
+.lk-large-text h1 { font-size: 1.9rem; }
+.lk-high-contrast { background: #000 !important; color: #fff !important; }
+.lk-high-contrast .bg-white, .lk-high-contrast main, .lk-high-contrast body { background: #000 !important; }
+.lk-high-contrast .text-slate-500, .lk-high-contrast .text-slate-400, .lk-high-contrast .text-slate-600 { color: #e5e5e5 !important; }
+.lk-high-contrast a { color: #a78bfa !important; }

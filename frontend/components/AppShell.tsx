@@ -3,10 +3,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useI18n, LanguageSwitcher } from "@/lib/i18n";
+import { A11yControls } from "@/lib/a11y";
 
 const PATIENT_NAV = [
   ["dashboard", "/app"], ["profile", "/app/profile"], ["identity", "/app/identity"],
-  ["timeline", "/app/timeline"], ["documents", "/app/documents"], ["smartScan", "/app/upload"],
+  ["timeline", "/app/timeline"], ["memory", "/app/memory"], ["documents", "/app/documents"], ["smartScan", "/app/upload"],
   ["askAI", "/app/chat"], ["consultation", "/app/consult"], ["emergency", "/app/emergency"],
   ["sharing", "/app/sharing"], ["family", "/app/family"], ["conflicts", "/app/conflicts"],
   ["completeness", "/app/completeness"], ["briefs", "/app/briefs"], ["notifications", "/app/notifications"],
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
           <div className="flex items-center gap-3 text-sm">
             <LanguageSwitcher />
+            <details className="text-xs"><summary className="cursor-pointer text-slate-500">Accessibility</summary><div className="absolute right-4 mt-1 rounded-lg border border-lavender-200 bg-white p-2"><A11yControls /></div></details>
             {user && <span className="hidden text-slate-500 sm:inline">{user.full_name} · {user.role.replace(/_/g, " ")}</span>}
             <button onClick={() => { logout(); router.push("/login"); }} className="rounded-lg border border-lavender-200 px-3 py-1.5 text-lavender-600 hover:bg-lavender-50">{t("logout")}</button>
           </div>
@@ -68,6 +70,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+
 
 
 

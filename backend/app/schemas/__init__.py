@@ -118,6 +118,7 @@ class MedicalEventCreate(BaseModel):
     provider: str = ""
     hospital: str = ""
     source_type: str = "patient_reported"
+    location_id: str | None = None
 
 
 class MedicalEventOut(ORMModel):
@@ -309,6 +310,8 @@ class ChatResponse(BaseModel):
     conversation_id: str
     ai_provider: str
     information_available: bool
+    evidence_trail: list[dict] = []
+    abstained: bool = False
 
 
 # ---------------- Context brief ----------------
@@ -319,4 +322,5 @@ class BriefShareRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
 

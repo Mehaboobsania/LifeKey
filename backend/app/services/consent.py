@@ -45,16 +45,17 @@ def revoke_consent(db: Session, consent: ConsentRecord, *, actor: User | None, p
 
 
 def create_sharing_link(db: Session, patient_id: str, *, scope: list[str], record_ids: list[str], purpose: str,
-                        ttl_hours: int, created_by: User | None) -> AccessToken:
+                        ttl_hours: int, created_by: User | None, max_uses: int | None = None) -> AccessToken:
     from app.core.config import settings
 
     tok = AccessToken(
         patient_id=patient_id, token=generate_secure_token(32), kind="sharing_link",
         scope=scope, record_ids=record_ids, purpose=purpose,
         expires_at=datetime.now(timezone.utc) + timedelta(hours=ttl_hours or settings.SHARING_LINK_DEFAULT_TTL_HOURS),
-        created_by=created_by.id if created_by else None,
+        created_by=created_by.id if created_by else None, max_uses=max_uses,
     )
     db.add(tok)
     db.flush()
     record_audit(db, "sharing_link_created", actor=created_by, resource_type="access_token", resource_id=tok.id, patient_id=patient_id)
     return tok
+

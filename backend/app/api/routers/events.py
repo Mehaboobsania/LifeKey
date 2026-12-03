@@ -68,7 +68,7 @@ def create_event(payload: MedicalEventCreate, patient_id: str | None = None,
         db, pid, event_type=payload.event_type, title=payload.title, description=payload.description,
         event_date=payload.event_date, end_date=payload.end_date, provider=payload.provider, hospital=payload.hospital,
         verification_status="doctor_added" if principal.role == "doctor" else source_type,
-        source_type=source_type, created_by=principal.user.id,
+        source_type=source_type, created_by=principal.user.id, location_id=payload.location_id,
     )
     # label patient-reported clearly; never auto provider-verified
     record_audit(db, "event_created", actor=principal.user, resource_type="medical_event", resource_id=evt.id, patient_id=pid)
@@ -290,3 +290,4 @@ def knowledge_graph(patient_id: str | None = None, source_id: str | None = None,
          "relationship": e.relationship, "confidence": e.confidence, "ai_inferred": e.ai_inferred,
          "verification_status": e.verification_status, "source_date": e.source_date.isoformat() if e.source_date else None,
          "source_document_id": e.source_document_id, "evidence": e.evidence} for e in edges]}
+

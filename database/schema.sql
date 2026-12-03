@@ -1,5 +1,5 @@
 -- LIFEKEY schema (DDL). PostgreSQL-compatible types are used by the app; this dump is from SQLite for reference.
--- Authoritative schema: run `alembic upgrade head` against your DATABASE_URL.
+-- Authoritative schema: run `alembic upgrade head`.
 
 CREATE INDEX ix_abdm_consents_patient_id ON abdm_consents (patient_id)
 
@@ -24,6 +24,8 @@ CREATE INDEX ix_audit_events_created_at ON audit_events (created_at)
 CREATE INDEX ix_audit_events_patient_id ON audit_events (patient_id)
 
 CREATE INDEX ix_audit_patient_time ON audit_events (patient_id, created_at)
+
+CREATE INDEX ix_care_tasks_patient_id ON care_tasks (patient_id)
 
 CREATE INDEX ix_caregiver_relationships_patient_id ON caregiver_relationships (patient_id)
 
@@ -209,6 +211,22 @@ CREATE TABLE audit_events (
 	PRIMARY KEY (id)
 )
 
+CREATE TABLE care_tasks (
+	id VARCHAR(32) NOT NULL, 
+	patient_id VARCHAR(32) NOT NULL, 
+	title VARCHAR(255) NOT NULL, 
+	description TEXT DEFAULT '' NOT NULL, 
+	due_date DATE, 
+	status VARCHAR(16) DEFAULT 'open' NOT NULL, 
+	created_by VARCHAR(32), 
+	assigned_to VARCHAR(32), 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(assigned_to) REFERENCES users (id), 
+	FOREIGN KEY(created_by) REFERENCES users (id), 
+	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id)
+)
+
 CREATE TABLE caregiver_relationships (
 	id VARCHAR(32) NOT NULL, 
 	patient_id VARCHAR(32) NOT NULL, 
@@ -316,7 +334,7 @@ CREATE TABLE consultation_transcripts (
 	FOREIGN KEY(consultation_id) REFERENCES consultations (id)
 )
 
-CREATE TABLE consultations (
+CREATE TABLE "consultations" (
 	id VARCHAR(32) NOT NULL, 
 	patient_id VARCHAR(32) NOT NULL, 
 	doctor_id VARCHAR(32), 
@@ -332,10 +350,12 @@ CREATE TABLE consultations (
 	provenance_id VARCHAR(32), 
 	created_at DATETIME NOT NULL, 
 	updated_at DATETIME NOT NULL, 
+	location_id VARCHAR(32), 
 	PRIMARY KEY (id), 
+	CONSTRAINT fk_consultations_location FOREIGN KEY(location_id) REFERENCES locations (id), 
 	FOREIGN KEY(created_by) REFERENCES users (id), 
-	FOREIGN KEY(doctor_id) REFERENCES users (id), 
-	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id)
+	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id), 
+	FOREIGN KEY(doctor_id) REFERENCES users (id)
 )
 
 CREATE TABLE context_briefs (
@@ -461,7 +481,7 @@ CREATE TABLE knowledge_graph_edges (
 	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id)
 )
 
-CREATE TABLE laboratory_results (
+CREATE TABLE "laboratory_results" (
 	id VARCHAR(32) NOT NULL, 
 	patient_id VARCHAR(32) NOT NULL, 
 	test_id VARCHAR(32), 
@@ -478,7 +498,9 @@ CREATE TABLE laboratory_results (
 	source_document_id VARCHAR(32), 
 	provenance_id VARCHAR(32), 
 	created_at DATETIME NOT NULL, 
+	location_id VARCHAR(32), 
 	PRIMARY KEY (id), 
+	CONSTRAINT fk_laboratory_results_location FOREIGN KEY(location_id) REFERENCES locations (id), 
 	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id), 
 	FOREIGN KEY(source_document_id) REFERENCES medical_documents (id), 
 	FOREIGN KEY(test_id) REFERENCES laboratory_tests (id)
@@ -494,6 +516,20 @@ CREATE TABLE laboratory_tests (
 	PRIMARY KEY (id), 
 	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id), 
 	FOREIGN KEY(source_document_id) REFERENCES medical_documents (id)
+)
+
+CREATE TABLE locations (
+	id VARCHAR(32) NOT NULL, 
+	name VARCHAR(255) NOT NULL, 
+	type VARCHAR(32) DEFAULT 'hospital' NOT NULL, 
+	address VARCHAR(512) DEFAULT '' NOT NULL, 
+	city VARCHAR(128) DEFAULT '' NOT NULL, 
+	country VARCHAR(128) DEFAULT '' NOT NULL, 
+	phone VARCHAR(32) DEFAULT '' NOT NULL, 
+	geo_lat FLOAT, 
+	geo_lon FLOAT, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id)
 )
 
 CREATE TABLE medical_conditions (
@@ -557,7 +593,7 @@ CREATE TABLE medical_episodes (
 	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id)
 )
 
-CREATE TABLE medical_events (
+CREATE TABLE "medical_events" (
 	id VARCHAR(32) NOT NULL, 
 	patient_id VARCHAR(32) NOT NULL, 
 	event_type VARCHAR(32) NOT NULL, 
@@ -574,10 +610,12 @@ CREATE TABLE medical_events (
 	provenance_id VARCHAR(32), 
 	created_at DATETIME NOT NULL, 
 	updated_at DATETIME NOT NULL, 
+	location_id VARCHAR(32), 
 	PRIMARY KEY (id), 
+	CONSTRAINT fk_medical_events_location FOREIGN KEY(location_id) REFERENCES locations (id), 
 	FOREIGN KEY(created_by) REFERENCES users (id), 
-	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id), 
-	FOREIGN KEY(source_document_id) REFERENCES medical_documents (id)
+	FOREIGN KEY(source_document_id) REFERENCES medical_documents (id), 
+	FOREIGN KEY(patient_id) REFERENCES patient_profiles (id)
 )
 
 CREATE TABLE medical_identities (

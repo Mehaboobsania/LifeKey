@@ -95,3 +95,66 @@ def my_emergency_sessions(principal: Principal = Depends(get_current_user), db: 
 def my_emergency_profile_preview(principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
     p = patient_for_user(db, principal.user)
     return build_emergency_profile(db, p)
+
+
+@router.get("/card")
+def emergency_card_pdf(principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Printable offline emergency card (restricted minimum-necessary + QR url). NOT raw records."""
+    import io
+
+    from fastapi import Response
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+
+    from app.services.emergency import build_emergency_profile
+
+    patient = patient_for_user(db, principal.user)
+    prof = build_emergency_profile(db, patient)
+    qr = db.query(QRIdentity).filter(QRIdentity.patient_id == patient.id, QRIdentity.status == "active").first()
+
+    buf = io.BytesIO(); c = canvas.Canvas(buf, pagesize=A4); w, h = A4
+    c.setFont("Helvetica-Bold", 16); c.drawString(15 * mm, h - 18 * mm, "LIFEKEY EMERGENCY CARD")
+    c.setFont("Helvetica", 9); c.drawString(15 * mm, h - 25 * mm, "Restricted minimum-necessary. NOT raw records. Verify clinically. Not medical advice.")
+    y = h - 38 * mm
+    def line(txt, bold=False, gap=5.5):
+        nonlocal y
+        c.setFont("Helvetica-Bold" if bold else "Helvetica", 10); c.drawString(15 * mm, y, str(txt)[:110]); y -= gap
+    line(f"Name: {prof['name']}", True); line(f"Patient code: {prof['patient_code']}"); line(f"DOB: {prof['date_of_birth'] or 'n/a'}   Blood group: {prof['blood_group'] or 'n/a'} {'(verified)' if prof['blood_group_verified'] else '(unverified)'}")
+    line("Allergies:", True)
+    for a in prof["allergies"][:8]:
+        line(f"- {a['allergen']} {a['reaction']} {a['severity']}")
+    if not prof["allergies"]: line("- Not documented")
+    line("Current/recent medications:", True)
+    for m in prof["current_and_recent_medications"][:10]:
+        line(f"- {m['name']} {m['dosage']} {m['frequency']}")
+    if not prof["current_and_recent_medications"]: line("- Not documented")
+    line("Conditions:", True)
+    for cnd in prof["documented_conditions"][:8]:
+        line(f"- {cnd['name']}")
+    if not prof["documented_conditions"]: line("- Not documented")
+    line("Emergency contacts:", True)
+    for ct in prof["emergency_contacts"][:3]:
+        line(f"- {ct['name']} {ct['phone']} ({ct['relation']})")
+    line("Scan QR for time-limited access (authenticated professional + reason; logged):", True)
+    if qr:
+        line(qr.token[:0] + "See app/emergency QR. Token NOT printed here.")  # never print raw token on a printable card? print scan URL path only
+        line("/emergency?token=<scan-in-app>")
+    line(prof["connectivity_fallback"], False)
+    c.showPage(); c.save()
+    return Response(content=buf.getvalue(), media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=lifekey-emergency-card.pdf"})
+
+
+@router.post("/post-event-review")
+def post_event_review(session_id: str, note: str = "", principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Post-emergency audit review by patient; preserved. Nothing deleted."""
+    from app.core.audit import record_audit
+
+    patient = patient_for_user(db, principal.user)
+    sess = db.get(EmergencyAccessSession, session_id)
+    if not sess or sess.patient_id != patient.id:
+        raise HTTPException(status_code=404, detail="Emergency session not found.")
+    record_audit(db, "emergency_post_event_review", actor=principal.user, resource_type="emergency_access_session",
+                 resource_id=session_id, patient_id=patient.id, metadata={"note": note})
+    db.commit()
+    return {"status": "reviewed", "session_id": session_id, "note": "Post-emergency review recorded in audit history. Originals preserved."}

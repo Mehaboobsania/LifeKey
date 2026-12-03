@@ -127,6 +127,21 @@ class DoctorProfile(Base):
     user: Mapped[User] = relationship(back_populates="doctor_profile")
 
 
+class Location(Base):
+    """Where care/testing happened. Patient can see which hospital/clinic/lab."""
+    __tablename__ = "locations"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    type: Mapped[str] = mapped_column(String(32), default="hospital")  # hospital|clinic|lab|imaging|telehealth|pharmacy|other
+    address: Mapped[str] = mapped_column(String(512), default="")
+    city: Mapped[str] = mapped_column(String(128), default="")
+    country: Mapped[str] = mapped_column(String(128), default="")
+    phone: Mapped[str] = mapped_column(String(32), default="")
+    geo_lat: Mapped[float | None] = mapped_column(Float)
+    geo_lon: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
 class MedicalIdentity(Base):
     __tablename__ = "medical_identities"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
@@ -335,6 +350,7 @@ class MedicalEvent(Base):
     source_type: Mapped[str] = mapped_column(String(32), default="patient_reported")
     source_document_id: Mapped[str | None] = mapped_column(ForeignKey("medical_documents.id"))
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"))
     provenance_id: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
@@ -435,6 +451,7 @@ class LaboratoryResult(Base):
     verification_status: Mapped[str] = mapped_column(String(32), default="patient_reported")
     source_document_id: Mapped[str | None] = mapped_column(ForeignKey("medical_documents.id"))
     provenance_id: Mapped[str | None] = mapped_column(String(32))
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
 
 
@@ -453,6 +470,7 @@ class Consultation(Base):
     verification_status: Mapped[str] = mapped_column(String(32), default="patient_reported")
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     provenance_id: Mapped[str | None] = mapped_column(String(32))
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
 
@@ -718,4 +736,19 @@ class ABDMConsent(Base):
     hi_types: Mapped[list] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(32), default="requested")  # requested|granted|revoked|expired
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+
+class CareTask(Base):
+    """Family/caregiver shared care task. Scoped by patient sharing; not clinical advice."""
+    __tablename__ = "care_tasks"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patient_profiles.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open|done|cancelled
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    assigned_to: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
