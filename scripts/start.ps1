@@ -45,12 +45,12 @@ if (-not $SkipInstall) {
   $ErrorActionPreference = "Continue"
   try {
     Write-Host "Installing backend dependencies..."
-    & $Pip install --upgrade pip -q 2>&1 | Out-Null
-    & $Pip install -q -r (Join-Path $Root "backend\requirements.txt") 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "pip install failed (see output above)." }
+    & $VenvPython -m pip install --upgrade pip -q 2>&1 | Out-Null
+    & $VenvPython -m pip install -r (Join-Path $Root "backend\requirements.txt") 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: pip install reported an error (see output above); continuing - rerun or use -SkipInstall." -ForegroundColor Yellow }
     Write-Host "Installing frontend dependencies..."
     npm --prefix (Join-Path $Root "frontend") install --no-audit --no-fund 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "npm install failed (see output above)." }
+    if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: npm install reported an error (see output above); continuing." -ForegroundColor Yellow }
   } finally {
     $ErrorActionPreference = $prevPref
   }
@@ -95,4 +95,5 @@ try {
   if ($backend -and -not $backend.HasExited) { Stop-Process -Id $backend.Id -Force -ErrorAction SilentlyContinue }
   if ($frontend -and -not $frontend.HasExited) { Stop-Process -Id $frontend.Id -Force -ErrorAction SilentlyContinue }
 }
+
 
