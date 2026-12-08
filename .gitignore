@@ -33,6 +33,7 @@ storage/lifekey.db*
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+*.tsbuildinfo
 .coverage
 *.log
 .idea/
