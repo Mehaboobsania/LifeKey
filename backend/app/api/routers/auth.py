@@ -1,6 +1,7 @@
 """Authentication endpoints."""
 from __future__ import annotations
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,7 @@ from app.api.deps import get_current_user, rate_limit
 from app.core.db import get_db
 from app.core.ratelimit import client_ip
 from app.core.rbac import Principal
+from app.models import User
 from app.core.security import create_access_token
 from app.schemas import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
 from app.services.auth import authenticate, register_user
@@ -21,6 +23,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
         user = register_user(
             db, email=payload.email, password=payload.password, full_name=payload.full_name,
             role=payload.role, preferred_language=payload.preferred_language,
+            agree_terms=payload.agree_terms,
             first_name=payload.first_name or payload.full_name.split(" ")[0],
             last_name=payload.last_name or (payload.full_name.split(" ")[-1] if " " in payload.full_name else ""),
             date_of_birth=payload.date_of_birth,
@@ -85,4 +88,51 @@ def logout(payload: RefreshRequest | None = None, principal: Principal = Depends
         revoke_refresh_token(db, payload.refresh_token)
     db.commit()
     return {"status": "logged_out", "note": "Refresh token revoked; access token expires shortly."}
+
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+@router.post("/forgot-password", dependencies=[Depends(rate_limit)])
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Request a reset. Always returns a generic response (no account enumeration)."""
+    from app.core.config import settings
+    from app.services.tokens import issue_password_reset
+
+    email_norm = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+    demo_token = None
+    if user and user.is_active:
+        raw = issue_password_reset(db, user)
+        db.commit()
+        # Deliver via email provider in production. Local/demo returns token ONLY when not production.
+        if settings.APP_ENV.strip().lower() != "production":
+            demo_token = raw
+        # else: send reset link to user.email via configured email provider (never return token in prod)
+    body = {"status": "if an account exists, a reset link has been sent", "note": "generic response; no account enumeration."}
+    if demo_token:
+        body["demo_reset_token"] = demo_token  # local demonstration only
+        body["reset_url"] = f"/reset-password?token={demo_token}"
+    return body
+
+
+@router.post("/reset-password", dependencies=[Depends(rate_limit)])
+def reset_password_endpoint(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    from app.services.tokens import reset_password
+
+    if len(payload.new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+    ok = reset_password(db, payload.token, payload.new_password)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already-used reset token.")
+    db.commit()
+    return {"status": "password_reset", "note": "All existing sessions revoked; log in with your new password."}
+
 

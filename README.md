@@ -193,7 +193,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 
 **Built-in:** bcrypt password hashing; **JWT access + refresh tokens (rotation + revocation + logout; refresh hashed at rest)**; secure random tokens; **RBAC + resource-level authorisation (backend-enforced)**; consent checks; admins **not** auto-granted medical access; secure QR (identifier only); time-limited emergency sessions; revocation; **rate limiting**; input validation (Pydantic); file type/size/content validation; secure access-controlled file storage; **audit logging**; safe error messages; security headers; no secrets in source; data retention + deletion; honest non-fabrication.
 
-**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here); at-rest encryption for local files is adapter-stub (`STORAGE_ENCRYPTION_KEY`); rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md`.
+**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here); at-rest encryption for local files is adapter-stub (`STORAGE_ENCRYPTION_KEY`); rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md + **`docs/DEPLOYMENT.md`** (publish internet; production checklist + honest compliance)`.
 
 ---
 
@@ -288,5 +288,6 @@ LIFEKEY/
 ## Known limitations
 
 Synthetic demo data; no real clinical validation; no real OCR engine bundled (optional adapters); local simulation for speech/translation without providers; no real ABDM/lab/email integration without credentials; no real-time multi-server collab; in-memory rate limit; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
+
 
 

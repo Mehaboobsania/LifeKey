@@ -1,0 +1,69 @@
+version: "3.9"
+# Real-world production overlay. Use: docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d
+# Secrets MUST come from a secrets manager / env, NOT committed. No synthetic seed in production.
+
+services:
+  db:
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - lifekey_pgdata:/var/lib/postgresql/data
+    # not exposed publicly in production
+    ports: []
+
+  redis:
+    ports: []
+
+  backend:
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}                # strong random; from secrets manager
+      STORAGE_DIR: /app/storage/files
+      STORAGE_ENCRYPTION_KEY: ${STORAGE_ENCRYPTION_KEY}   # Fernet key
+      BACKEND_CORS_ORIGINS: ${PUBLIC_ORIGINS}  # e.g. https://your-domain
+      FRONTEND_URL: ${PUBLIC_FRONTEND_URL}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      ENABLE_BACKGROUND_JOBS: ${ENABLE_BACKGROUND_JOBS:-true}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      # translation/speech/ocr/abdm keys...
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-local_simulation}
+      SPEECH_PROVIDER: ${SPEECH_PROVIDER:-local_simulation}
+      TTS_PROVIDER: ${TTS_PROVIDER:-browser}
+    command: >
+      sh -c "alembic -c /app/migrations/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # NOTE: no app.services.seed_cli in production (no synthetic data); create first admin with app.services.admin_cli.
+
+  frontend:
+    environment:
+      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL}   # e.g. https://api.your-domain
+      APP_ENV: production
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      PUBLIC_FRONTEND_DOMAIN: ${PUBLIC_FRONTEND_DOMAIN}
+      PUBLIC_API_DOMAIN: ${PUBLIC_API_DOMAIN}
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  lifekey_pgdata:
+  caddy_data:
+  caddy_config:
+

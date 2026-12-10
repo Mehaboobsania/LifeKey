@@ -57,6 +57,9 @@ async def security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-XSS-Protection"] = "0"
     response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    response.headers["Permissions-Policy"] = "microphone=(self), camera=(self), geolocation=(), payment=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 
@@ -105,5 +108,6 @@ def health():
 def root():
     return {"name": "LIFEKEY", "docs": "/docs", "health": "/health", "api": PREFIX,
             "notice": "Information from your own records; not medical advice."}
+
 
 

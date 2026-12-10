@@ -17,6 +17,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     role: str = Field(default="patient")
     preferred_language: str = Field(default="en", max_length=16)
+    agree_terms: bool = False
     # patient fields (optional at registration; can be completed in profile)
     first_name: str = ""
     last_name: str = ""
@@ -322,5 +323,6 @@ class BriefShareRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
 
 

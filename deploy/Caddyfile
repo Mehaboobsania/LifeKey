@@ -1,0 +1,23 @@
+# Real-world TLS + reverse proxy. Replace YOUR_DOMAIN + API_YOUR_DOMAIN.
+# App: https://YOUR_DOMAIN   API: https://API_YOUR_DOMAIN
+{$PUBLIC_FRONTEND_DOMAIN} {
+    reverse_proxy frontend:3000
+    encode gzip zstd
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        Strict-Transport-Security max-age=31536000;includeSubDomains
+    }
+}
+
+{$PUBLIC_API_DOMAIN} {
+    reverse_proxy backend:8000
+    encode gzip zstd
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        Strict-Transport-Security max-age=31536000;includeSubDomains
+    }
+}

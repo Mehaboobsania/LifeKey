@@ -68,3 +68,33 @@ def revoke_all_for_user(db: Session, user_id: str) -> int:
         rt.revoked_at = now; n += 1
     db.flush()
     return n
+
+
+def issue_password_reset(db: Session, user: User, ttl_minutes: int = 30) -> str:
+    raw = secrets.token_urlsafe(48)
+    from app.models import PasswordResetToken
+
+    rec = PasswordResetToken(user_id=user.id, token_hash=_hash(raw),
+                             expires_at=datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes))
+    db.add(rec); db.flush()
+    return raw
+
+
+def reset_password(db: Session, raw_token: str, new_password: str) -> bool:
+    from app.models import PasswordResetToken
+    from app.core.security import hash_password
+
+    rec = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == _hash(raw_token)).first()
+    if not rec or rec.used_at is not None:
+        return False
+    if _aware(rec.expires_at) and _aware(rec.expires_at) < datetime.now(timezone.utc):
+        return False
+    user = db.get(User, rec.user_id)
+    if not user:
+        return False
+    user.hashed_password = hash_password(new_password)
+    rec.used_at = datetime.now(timezone.utc)
+    # revoke existing refresh tokens on password change
+    revoke_all_for_user(db, user.id)
+    db.flush()
+    return True
