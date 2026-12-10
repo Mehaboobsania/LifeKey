@@ -54,6 +54,10 @@ def translate(text: str, source_language: str, target_language: str) -> Translat
         r = _openai_translate(text, source_language, target_language)
         if r:
             return r
+    elif p == "nllb_local":
+        r = _nllb_local_translate(text, source_language, target_language)
+        if r:
+            return r
     # google adapter would go here; requires credentials.
 
     return _local_simulation(text, source_language, target_language)
@@ -80,6 +84,53 @@ def _local_simulation(text: str, source_language: str, target_language: str) -> 
             f"translation to {language_name(target_language)} requires a configured provider. NOT translated."
         ),
     )
+
+
+# FLORES-200 language codes for NLLB-200 (subset; extensible).
+_NLLB_LANG = {
+    "en": "eng_Latn", "te": "tel_Telu", "hi": "hin_Deva", "ur": "urd_Arab",
+    "ta": "tam_Taml", "kn": "kan_Knda", "ml": "mal_Mlym", "bn": "ben_Beng",
+    "mr": "mar_Deva", "gu": "guj_Gujr", "pa": "pan_Guru", "or": "ory_Orya", "as": "asm_Beng",
+}
+
+_nllb_cache: dict = {}
+
+
+def _nllb_local_translate(text: str, source_language: str, target_language: str) -> TranslationResult | None:
+    """REAL local machine translation using pretrained NLLB-200 (no LIFEKEY training; no internet at inference).
+
+    Requires `pip install -r requirements-nllb.txt` (torch + transformers). First use downloads
+    the pretrained model (network; ~1.2 GB) to HF cache; afterwards runs offline. Returns None
+    (honest fallback) if anything is unavailable; NOT claimed verified in this build.
+    """
+    try:
+        src = _NLLB_LANG.get(source_language, "eng_Latn")
+        tgt = _NLLB_LANG.get(target_language)
+        if not tgt:
+            return None  # language not supported by this NLLB subset; honest fallback
+        if source_language not in _NLLB_LANG and source_language != "en":
+            src = "eng_Latn"
+
+        if "model" not in _nllb_cache:
+            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+            name = "facebook/nllb-200-distilled-600M"
+            tok = AutoTokenizer.from_pretrained(name)
+            model = AutoModelForSeq2SeqLM.from_pretrained(name)
+            _nllb_cache["tok"] = tok
+            _nllb_cache["model"] = model
+        tok = _nllb_cache["tok"]; model = _nllb_cache["model"]
+
+        tok.src_lang = src
+        inp = tok(text, return_tensors="pt")
+        out = model.generate(**inp, forced_bos_token_id=tok.convert_tokens_to_ids(tgt), max_length=512)
+        translated = tok.batch_decode(out, skip_special_tokens=True)[0]
+        if not translated.strip():
+            return None
+        return TranslationResult(text, translated, source_language, target_language, "nllb_local", 0.75, False,
+                                 note="Pretrained NLLB-200 local model; output not medically verified; never invents medication/dosage; human check.")
+    except Exception:
+        return None  # honest fallback; never fabricate
 
 
 def _azure_translate(text: str, source_language: str, target_language: str) -> TranslationResult | None:

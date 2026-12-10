@@ -1,0 +1,8 @@
+# OPTIONAL real local translation (NOT installed by default; no LIFEKEY-trained model).
+#   pip install -r requirements-nllb.txt
+# then TRANSLATION_PROVIDER=nllb_local ; first run downloads pretrained NLLB-200 (~1.2 GB); runs offline after.
+torch>=2.2
+transformers>=4.40
+sentencepiece>=0.2
+sacremoses>=0.1
+accelerate>=0.30
