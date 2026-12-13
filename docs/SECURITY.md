@@ -26,7 +26,10 @@
 - Automated secret scanning; no automated PHI scrubbing of logs.
 - Formal penetration test; CSRF hardening (token in header used); refresh-token rotation.
 - Regulatory compliance (HIPAA/GDPR/ABDM) — **not claimed**.
-- Real ABDM/lab/email/speech integrations require credentials + audit review.
+- Real ABDM/lab integrations require provider credentials + audit review. ABDM stays a synthetic sandbox mock.
+- OCR / speech / translation have **real offline engines** (`scripts/setup-local-ai.ps1`) and optional cloud adapters; no medical output is verified automatically.
+- Outbound email is real only with `EMAIL_DELIVERY=smtp`; the default outbox writes files locally and is not delivery.
+- Local model files and uploads must be protected like PHI on the host; model caches are not encrypted by default.
 
 ## Local academic demonstration
 Synthetic data only. Default SQLite. No real patient data.

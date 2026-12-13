@@ -42,6 +42,8 @@ export const api = {
   login: (body: any) => req("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   me: () => req("/auth/me"),
   roles: () => req("/auth/roles"),
+  forgotPassword: (email: string) => req("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPassword: (token: string, new_password: string) => req("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, new_password }) }),
   // patients
   myProfile: () => req("/patients/me"),
   updateProfile: (body: any) => req("/patients/me", { method: "PUT", body: JSON.stringify(body) }),
@@ -117,6 +119,7 @@ export const api = {
   languages: () => req("/consultations/languages"),
   providerStatus: () => req("/consultations/provider-status"),
   translate: (text: string, source_language: string, target_language: string) => req(`/consultations/translate${qs({ text, source_language, target_language })}`, { method: "POST" }),
+  transcribe: (form: FormData) => req("/consultations/transcribe", { method: "POST", body: form }),
   startConsultation: (body: any) => req("/consultations", { method: "POST", body: JSON.stringify(body) }),
   addTurn: (id: string, body: any) => req(`/consultations/${id}/turns`, { method: "POST", body: JSON.stringify(body) }),
   consultation: (id: string) => req(`/consultations/${id}`),
@@ -126,6 +129,9 @@ export const api = {
   // AI
   aiStatus: () => req("/ai/status"),
   aiChat: (question: string, conversation_id?: string, patient_id?: string) => req(`/ai/chat${patient_id ? `?patient_id=${patient_id}` : ""}`, { method: "POST", body: JSON.stringify({ question, conversation_id }) }),
+  // system
+  capabilities: () => req("/system/capabilities"),
+  version: () => req("/system/version"),
   aiConversations: () => req("/ai/conversations"),
   // briefs
   createBrief: (patient_id?: string) => req(`/briefs${patient_id ? `?patient_id=${patient_id}` : ""}`, { method: "POST" }),

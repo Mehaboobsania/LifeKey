@@ -71,11 +71,19 @@ $env:PYTHONPATH = Join-Path $Root "backend"
 New-Item -ItemType Directory -Force -Path (Join-Path $Root "storage\files") | Out-Null
 
 Write-Host "Running database migrations (Alembic)..."
-& $VenvPython -m alembic -c (Join-Path $Root "migrations\alembic.ini") upgrade head
+$prevPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+  & $VenvPython -m alembic -c (Join-Path $Root "migrations\alembic.ini") upgrade head 2>&1 | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw "Alembic migration failed (exit $LASTEXITCODE)." }
 
-if (-not $NoSeed) {
-  Write-Host "Seeding synthetic demonstration data..."
-  & $VenvPython -m app.services.seed_cli
+  if (-not $NoSeed) {
+    Write-Host "Seeding synthetic demonstration data..."
+    & $VenvPython -m app.services.seed_cli 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Seeding failed (exit $LASTEXITCODE)." }
+  }
+} finally {
+  $ErrorActionPreference = $prevPref
 }
 
 Write-Host "Starting backend on http://localhost:8000 ..."

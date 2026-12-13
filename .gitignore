@@ -24,6 +24,7 @@ secrets/
 *.db-wal
 *.db-shm
 storage/files/
+storage/outbox/
 storage/exports/
 storage/lifekey.db*
 !storage/.gitkeep
@@ -40,3 +41,6 @@ storage/lifekey.db*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# duplicate runtime storage when running from backend/
+backend/storage/

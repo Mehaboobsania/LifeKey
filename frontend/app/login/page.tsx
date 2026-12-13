@@ -41,6 +41,7 @@ export default function LoginPage() {
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Logging in…" : "Log in"}</Button>
         </form>
         <p className="mt-4 text-sm text-slate-500">No account? <Link href="/register" className="text-lavender-600 underline">Register</Link></p>
+        <p className="mt-1 text-sm text-slate-500"><Link href="/forgot-password" className="text-lavender-600 underline">Forgot your password?</Link></p>
       </Card>
 
       <Card className="mt-4">

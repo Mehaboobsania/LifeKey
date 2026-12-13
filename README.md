@@ -12,8 +12,8 @@
 - **Backend:** Python 3.11, FastAPI, REST + WebSockets.
 - **Database:** PostgreSQL (SQLAlchemy 2.0 + Alembic); **SQLite** zero-dependency local default (persists across restarts); pgvector optional.
 - **AI:** configurable LLM provider (`local` deterministic fallback / OpenAI-compatible / Anthropic / local LLM); RAG with semantic + keyword retrieval; citations; no fabrication; no diagnosis.
-- **OCR/doc processing:** PDF text extraction (pypdf); Tesseract adapter; PaddleOCR adapter; honest local fallback; secure storage; structured extraction; confidence; human review.
-- **Speech/translation:** pluggable providers; honest `local_simulation`; browser mic + TTS; human-interpreter fallback; audio retention off.
+- **OCR/doc processing:** PDF text extraction (pypdf); local **RapidOCR** (pip-only, bundled models) + **pypdfium2** scanned-PDF rasterisation; EasyOCR / Tesseract / PaddleOCR adapters; honest local fallback; secure storage; structured extraction; confidence; human review.
+- **Speech/translation:** real offline **Whisper** (faster-whisper) transcription; real offline **NLLB-200 / Argos** translation; optional Azure/Google/OpenAI adapters; browser mic + TTS; human-interpreter fallback; audio retention off.
 - **Background jobs:** Redis + Celery-compatible (optional; inline by default).
 - **Packaging:** Docker + Docker Compose; `.env`; Alembic migrations; seed; tests; Windows PowerShell startup.
 
@@ -26,8 +26,9 @@
 - **Node.js 18+** (nodejs.org; includes npm). Check: `node --version`, `npm --version`.
 - **Git** (optional).
 - **Docker Desktop** (optional, for the PostgreSQL + Redis stack).
-- Optional OCR: **Tesseract** binary; `pytesseract`; **PaddleOCR**.
-- Optional external services: OpenAI / Anthropic key; Azure Speech; Google; ABDM sandbox creds; lab API creds; SMTP/IMAP. **All optional** — local fallbacks work without them.
+- Optional OCR: local `rapidocr-onnxruntime` + `pypdfium2` (recommended, no system binary), or **Tesseract** / **PaddleOCR** / **EasyOCR**.
+- Optional local AI: **faster-whisper** (speech), **NLLB-200** or **Argos Translate** (translation). Installed by `scripts/setup-local-ai.ps1`; runs offline after the first model download.
+- Optional external services: OpenAI / Anthropic key; Azure Speech; Google; ABDM sandbox creds; lab API creds; SMTP/IMAP. **All optional** — local engines and honest fallbacks work without them.
 
 ---
 
@@ -55,6 +56,12 @@ cd LIFEKEY
 Frontend API docs: `http://localhost:8000/docs`.
 
 Flags: `.\scripts\start.ps1 -SkipInstall`, `-NoSeed`.
+
+**Optional: enable real offline translation, speech and OCR (no API keys).** Run once after the app is installed:
+```powershell
+.\scripts\setup-local-ai.ps1
+```
+This installs RapidOCR + pypdfium2 (scanned images/PDFs), faster-whisper (speech) and NLLB-200 (translation). Models download once, then everything runs offline. Check **Settings → What actually works here** or `GET /api/v1/system/capabilities`.
 
 ### Manual (no script)
 
@@ -102,8 +109,9 @@ Copy `.env.example` → `.env`. **No secrets in source; nothing hardcoded.** Key
 - `APP_ENV=development` (seeds synthetic data) / `production`.
 - `STORAGE_DIR`, `STORAGE_BACKEND=local|s3`, `MAX_UPLOAD_BYTES`, `ALLOWED_UPLOAD_*`.
 - `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `ANTHROPIC_API_KEY`, `LOCAL_LLM_BASE_URL`, `EMBEDDING_PROVIDER`, `RAG_TOP_K`.
-- `OCR_ENGINE=auto|tesseract|paddle|local`, `TESSERACT_CMD`, `OCR_LANGUAGES`.
-- `SPEECH_PROVIDER`, `TRANSLATION_PROVIDER`, `TTS_PROVIDER`, `AZURE_SPEECH_KEY/REGION`, `AUDIO_RETENTION_DEFAULT`.
+- `OCR_ENGINE=auto|rapidocr|easyocr|tesseract|paddle|local`, `TESSERACT_CMD`, `OCR_LANGUAGES`, `PDF_OCR_MAX_PAGES`.
+- `SPEECH_PROVIDER=auto|faster_whisper_local|azure|openai`, `TRANSLATION_PROVIDER=auto|argos_local|nllb_local|azure|google|openai`, `WHISPER_MODEL`, `NLLB_MODEL`, `TRANSLATION_AUTO_DOWNLOAD_MODELS`, `TTS_PROVIDER`, `AZURE_SPEECH_KEY/REGION`, `AUDIO_RETENTION_DEFAULT`.
+- `EMAIL_DELIVERY=outbox|smtp`, `SMTP_HOST/PORT/USER/PASSWORD/FROM`, `NOTIFY_EMAIL_ENABLED` (outbound email).
 - `ABDM_PROVIDER=sandbox_mock`, `ABDM_*`, `LAB_PROVIDER=demo`, `EMAIL_PROVIDER=local_import`, `REDIS_URL`, `CELERY_BROKER_URL`.
 - Frontend: `NEXT_PUBLIC_API_URL=http://localhost:8000` (`frontend/.env` or `.env.local`).
 
@@ -157,11 +165,31 @@ OPENAI_MODEL=gpt-4o-mini
 ```
 Honest provider status: `GET /api/v1/ai/status`. Without a key, AI runs in local grounded mode.
 
+## Real local engines (recommended; no API keys)
+
+Everything below runs on your machine. First model download needs internet; afterwards it works offline.
+
+```powershell
+# OCR (RapidOCR, models bundled) + Whisper speech + NLLB-200 translation
+.\scripts\setup-local-ai.ps1
+
+# or choose a lighter translation option (per-pair models):
+.\scripts\setup-local-ai.ps1 -Translation argos -Languages en,te,hi
+
+# skip parts you don't need:
+.\scripts\setup-local-ai.ps1 -SkipOcr -SkipSpeech -Translation none
+```
+
+- **Translation:** `TRANSLATION_PROVIDER=auto` uses Argos/NLLB locally, then cloud credentials if present. If none is available it returns the **original text unchanged** with `provider="unavailable"` (never a fake translation).
+- **Speech:** `SPEECH_PROVIDER=auto` uses offline Whisper; the UI also supports the browser Web Speech API and an "Upload audio" path that calls `POST /api/v1/consultations/transcribe` (in-memory, not retained, consent required).
+- **OCR:** `OCR_ENGINE=auto` uses RapidOCR for images and rasterises scanned PDFs with pypdfium2. If no engine exists, no text is invented; the document is flagged `needs_review`.
+- **Status:** `GET /api/v1/system/capabilities` (also shown in **Settings**) reports `real_local` / `configured` / `demo` / `unavailable` for every subsystem, with remediation text. **ABDM is always `demo`** unless NHA credentials and callbacks are actually configured.
+
 ## Configuring OCR
-`OCR_ENGINE=auto`. Embedded-PDF text always works. For scanned images: install **Tesseract** + `pytesseract`, or `paddleocr`. Without an engine, images are **not** fabricated; they're flagged `needs_review`. Engine recorded per document.
+`OCR_ENGINE=auto`. Embedded-PDF text always works. Images and scanned PDFs use **RapidOCR** (install with `backend/requirements-local-ai.txt`), then EasyOCR, Tesseract (`pytesseract` + binary) or PaddleOCR. Without an engine, images are **not** fabricated; they're flagged `needs_review`. Engine + confidence are recorded per document.
 
 ## Configuring speech & translation
-`SPEECH_PROVIDER` / `TRANSLATION_PROVIDER` / `TTS_PROVIDER`. Default `local_simulation` = **honest text simulation; no live transcription/translation claimed**. Pluggable **Azure Speech** / **Google** / **OpenAI** adapters require credentials. Browser mic + `speechSynthesis` used client-side. Status: `GET /api/v1/consultations/provider-status`. **Human interpreter fallback** for critical communication. Languages: te, hi, ur, en, ta, kn, ml, bn, +more.
+`SPEECH_PROVIDER=auto` / `TRANSLATION_PROVIDER=auto` prefer real **offline** engines (Whisper, NLLB-200/Argos), then configured cloud providers (**Azure Speech**, **Google Translate**, **OpenAI**). `local_simulation` is only used when explicitly selected; it is labelled as **not a real translation**. The consultation UI shows the effective engines, keeps the original transcript separate, requires explicit consent, and never invents medication names or dosages. Status: `GET /api/v1/consultations/provider-status`. **Human interpreter fallback** for critical communication. Languages: te, hi, ur, en, ta, kn, ml, bn, +more.
 
 ## Integrations (honest)
 - **ABDM/ABHA:** `ABDM_PROVIDER=sandbox_mock` default = **synthetic sandbox mock; NOT real ABDM connectivity**. Consent-based discovery + FHIR-compatible structures. Real adapter `abdm_sandbox`/`abdm_production` requires `ABDM_CLIENT_ID/SECRET` + live env; honest error otherwise.
@@ -193,7 +221,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 
 **Built-in:** bcrypt password hashing; **JWT access + refresh tokens (rotation + revocation + logout; refresh hashed at rest)**; secure random tokens; **RBAC + resource-level authorisation (backend-enforced)**; consent checks; admins **not** auto-granted medical access; secure QR (identifier only); time-limited emergency sessions; revocation; **rate limiting**; input validation (Pydantic); file type/size/content validation; secure access-controlled file storage; **audit logging**; safe error messages; security headers; no secrets in source; data retention + deletion; honest non-fabrication.
 
-**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here); at-rest encryption for local files is adapter-stub (`STORAGE_ENCRYPTION_KEY`); rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md + **`docs/DEPLOYMENT.md`** (publish internet; production checklist + honest compliance)`.
+**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here); at-rest encryption for local files is adapter-stub (`STORAGE_ENCRYPTION_KEY`); rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md` and `docs/DEPLOYMENT.md` (publishing checklist + honest compliance).
 
 ---
 
@@ -207,7 +235,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Emergency access (time-limited, logged, notify, revoke, rate-limit, regeneration, expiry, connectivity note) | ✅ working + tested |
 | Consent grant/revoke, record-level, temporary links, expiry, audit, notifications | ✅ working + tested |
 | Document upload (PDF/JPG/PNG), validation, secure storage, original preserved | ✅ |
-| OCR (PDF text; Tesseract/Paddle adapters; honest local fallback) | ✅ (fallback active when no engine) |
+| OCR (PDF text; local RapidOCR + scanned-PDF rasterisation; EasyOCR/Tesseract/Paddle adapters; honest fallback) | ✅ real local OCR + tested fallback |
 | Classification + structured extraction + confidence | ✅ |
 | Human verification of facts | ✅ |
 | Longitudinal timeline + medication/condition/allergy/lab/consultation/surgery/hospitalization history | ✅ |
@@ -215,7 +243,9 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Integrity engine (duplicates, conflicts, unit/name/dosage/date inconsistency, missing/unreadable/uncertain) + resolution queue, originals preserved | ✅ + tested |
 | Provenance (source, doc, dates, supplier, verifier, status, confidence, evidence, labels, related) | ✅ + tested |
 | RAG medical-history Q&A + citations + not-documented + no diagnosis + persistence | ✅ + tested |
-| Multilingual consultation (8+ langs, original+translation, speaker/turns, consent, voice opt, simulation, interpreter fallback) + WebSocket | ✅ (simulation; real providers adapter) |
+| Multilingual consultation (8+ langs, original+translation, speaker/turns, consent, voice opt, interpreter fallback) + WebSocket | ✅ real offline translation + speech (or configured cloud) |
+| System capability report (`/system/capabilities`) + Settings UI | ✅ real_local/configured/demo/unavailable |
+| Password reset (email link, single-use token, session revocation) | ✅ SMTP or local outbox |
 | Consultation Memory Mode (structured draft; review+confirm; patient vs doctor) | ✅ + tested |
 | Consultation context brief + share selection + PDF | ✅ + tested |
 | Completeness Index (documentation, not health) + historical comparison | ✅ |
@@ -276,9 +306,11 @@ LIFEKEY/
 - **`psycopg` missing for PostgreSQL:** `pip install psycopg[binary]`, or use SQLite `DATABASE_URL=sqlite:///...`.
 - **Migrations:** run `scripts\migrate.ps1`; check `DATABASE_URL`; for PostgreSQL ensure DB is up + reachable. `alembic ... upgrade head`.
 - **Docker:** start Docker Desktop; `docker compose down -v` to reset; check `docker ps`.
-- **OCR not extracting scanned images:** install Tesseract + `pytesseract`, set `TESSERACT_CMD`, or provide text-based PDF; unclear text stays `requires_review`.
+- **OCR not extracting scanned images:** run `.\scripts\setup-local-ai.ps1` (RapidOCR + pypdfium2, no system binary), or install Tesseract + `pytesseract`; unclear text stays `requires_review`.
 - **AI not generative:** no key configured → honest local grounded mode; set `OPENAI_API_KEY` + `AI_PROVIDER=openai`.
-- **Speech/translation simulation:** no provider → simulation mode; originals shown; human interpreter recommended.
+- **Translation/speech says "unavailable":** install the local extra (`.\scripts\setup-local-ai.ps1`) or configure a provider. The app deliberately does **not** fake translations.
+- **First transcription/translation is slow:** the local model downloads once; subsequent requests are offline. Pre-download with `scripts/setup-local-ai.ps1`.
+- **Password-reset email not received:** `EMAIL_DELIVERY=outbox` writes files to `storage/outbox`; set `EMAIL_DELIVERY=smtp` + SMTP credentials for real delivery.
 - **Frontend can't reach backend:** `NEXT_PUBLIC_API_URL=http://localhost:8000`; backend CORS `BACKEND_CORS_ORIGINS`.
 - **Long paths:** keep project short path; enable Windows long paths.
 - **OneDrive sync:** if odd issues, move project to a non-synced folder (e.g. `C:\Projects\LIFEKEY`).
@@ -287,7 +319,7 @@ LIFEKEY/
 
 ## Known limitations
 
-Synthetic demo data; no real clinical validation; no real OCR engine bundled (optional adapters); local simulation for speech/translation without providers; no real ABDM/lab/email integration without credentials; no real-time multi-server collab; in-memory rate limit; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
+Real local OCR, speech-to-text and translation work offline after a one-time model download; **ABDM/ABHA remains a clearly-labelled synthetic sandbox** because real ABDM needs NHA HIU/HIP registration, credentials, callbacks and FHIR encryption. No real clinical validation; no real lab/email provider without credentials; no real-time multi-server collab; in-memory rate limit by default; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
 
 
 

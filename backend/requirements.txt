@@ -23,8 +23,10 @@ psycopg[binary]>=3.1,<4.0
 pytest>=8.0,<9.0
 pytest-asyncio>=0.23,<1.0
 
-# Optional OCR engines (install separately if desired):
-#   pytesseract + system Tesseract binary, or paddleocr
+# Optional OCR engines (install the local extra, no system binary needed):
+#   .\.venv\Scripts\python.exe -m pip install -r backend/requirements-local-ai.txt
+#   -> RapidOCR (bundled models) + pypdfium2 (scanned PDF rasteriser)
+#   Also supported: pytesseract + system Tesseract binary, easyocr, paddleocr
 # pytesseract>=0.3.13
 # paddleocr>=2.7
 

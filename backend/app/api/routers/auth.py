@@ -104,19 +104,36 @@ class ResetPasswordRequest(BaseModel):
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """Request a reset. Always returns a generic response (no account enumeration)."""
     from app.core.config import settings
+    from app.integrations.mailer import send_email
     from app.services.tokens import issue_password_reset
 
     email_norm = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email_norm).first()
     demo_token = None
+    delivery_mode = "not_sent"
     if user and user.is_active:
         raw = issue_password_reset(db, user)
         db.commit()
-        # Deliver via email provider in production. Local/demo returns token ONLY when not production.
+        reset_link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
+        result = send_email(
+            user.email,
+            "Reset your LIFEKEY password",
+            (
+                "A password reset was requested for your LIFEKEY account.\n\n"
+                f"Open this link within 30 minutes:\n{reset_link}\n\n"
+                "If you did not request this, ignore this email; your password is unchanged.\n"
+                "LIFEKEY will never ask for your password by email."
+            ),
+        )
+        delivery_mode = result.mode
+        # Local/demo convenience only. Never return the token in production.
         if settings.APP_ENV.strip().lower() != "production":
             demo_token = raw
-        # else: send reset link to user.email via configured email provider (never return token in prod)
-    body = {"status": "if an account exists, a reset link has been sent", "note": "generic response; no account enumeration."}
+    body = {
+        "status": "if an account exists, a reset link has been sent",
+        "note": "generic response; no account enumeration.",
+        "delivery": delivery_mode,
+    }
     if demo_token:
         body["demo_reset_token"] = demo_token  # local demonstration only
         body["reset_url"] = f"/reset-password?token={demo_token}"

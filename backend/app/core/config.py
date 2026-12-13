@@ -62,24 +62,38 @@ class Settings(BaseSettings):
     ANTHROPIC_MODEL: str = "claude-3-5-haiku-latest"
     LOCAL_LLM_BASE_URL: str = ""  # e.g. http://localhost:11434/v1 (Ollama)
     LOCAL_LLM_MODEL: str = "llama3.1"
+    NOTIFY_EMAIL_ENABLED: bool = False  # send in-app notifications by email too (requires SMTP)
     EMBEDDING_PROVIDER: str = "local"  # local | openai
     RAG_TOP_K: int = 6
     RAG_MAX_CONTEXT_CHARS: int = 12000
 
     # --- OCR ---
-    OCR_ENGINE: str = "auto"  # auto | tesseract | paddle | local
+    OCR_ENGINE: str = "auto"  # auto | rapidocr | easyocr | tesseract | paddle | local
     TESSERACT_CMD: str = "tesseract"
     OCR_LANGUAGES: str = "eng"
+    # easyocr language codes, e.g. "en,hi,te" (only used by the easyocr engine)
+    OCR_EASYOCR_LANGUAGES: str = "en"
+    PDF_OCR_DPI: int = 200
+    PDF_OCR_MAX_PAGES: int = 12
 
     # --- Speech / translation ---
-    SPEECH_PROVIDER: str = "local_simulation"  # local_simulation | azure | google | openai
-    TRANSLATION_PROVIDER: str = "local_simulation"  # local_simulation | azure | google | openai
+    # auto = best genuinely available engine (local offline first, then configured cloud)
+    SPEECH_PROVIDER: str = "auto"  # auto | faster_whisper_local | azure | openai | local_simulation
+    TRANSLATION_PROVIDER: str = "auto"  # auto | argos_local | nllb_local | azure | google | openai | local_simulation
     TTS_PROVIDER: str = "browser"  # browser | azure | google | openai | local_simulation
     AZURE_SPEECH_KEY: str = ""
     AZURE_SPEECH_REGION: str = ""
     GOOGLE_CLOUD_PROJECT: str = ""
+    GOOGLE_TRANSLATE_API_KEY: str = ""
+    WHISPER_MODEL: str = "small"  # tiny | base | small | medium | large-v3
+    WHISPER_DEVICE: str = "cpu"
+    WHISPER_COMPUTE_TYPE: str = "int8"
+    NLLB_MODEL: str = "facebook/nllb-200-distilled-600M"
+    TRANSLATION_AUTO_DOWNLOAD_MODELS: bool = True
+    TRANSLATION_MAX_CHARS: int = 2000
     AUDIO_RETENTION_DEFAULT: bool = False
     AUDIO_RETENTION_DAYS: int = 30
+    MAX_AUDIO_UPLOAD_BYTES: int = 15 * 1024 * 1024
 
     # --- Background jobs ---
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -91,6 +105,16 @@ class Settings(BaseSettings):
     EMAIL_IMAP_HOST: str = ""
     EMAIL_IMAP_USER: str = ""
     EMAIL_IMAP_PASSWORD: str = ""
+
+    # --- Outbound email (password reset, notifications) ---
+    EMAIL_DELIVERY: str = "outbox"  # smtp | outbox
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "LIFEKEY <no-reply@lifekey.local>"
+    SMTP_STARTTLS: bool = True
+    EMAIL_OUTBOX_DIR: str = str(ROOT_DIR / "storage" / "outbox")
 
     # --- ABDM / ABHA integration ---
     ABDM_PROVIDER: str = "sandbox_mock"  # sandbox_mock | abdm_sandbox | abdm_production

@@ -1,0 +1,26 @@
+# Real local AI extras — optional, no API keys required.
+#
+#   .\.venv\Scripts\python.exe -m pip install -r backend/requirements-local-ai.txt
+#
+# OCR: RapidOCR (ONNX) ships its own models inside the wheel, so image + scanned
+#      PDF text extraction works immediately after install. pypdfium2 rasterises
+#      PDF pages without any system binary.
+# Speech: faster-whisper downloads the chosen Whisper model on first use, then
+#      runs fully offline. No audio leaves the machine.
+pypdfium2>=4.30
+rapidocr-onnxruntime>=1.3
+faster-whisper>=1.0
+
+# Better OCR for Indic scripts (optional, downloads models on first use):
+# easyocr>=1.7
+
+# Real machine translation (optional; pick ONE strategy):
+#
+# A) Argos Translate — small per-language-pair packages (~100 MB each), fully offline.
+#    argostranslate>=1.9
+#
+# B) Meta NLLB-200 — one multilingual model (~2.4 GB weights), best Indic coverage.
+#    torch>=2.2
+#    transformers>=4.40
+#    sentencepiece>=0.1.99
+#    huggingface-hub>=0.23

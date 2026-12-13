@@ -1,11 +1,12 @@
 """Multilingual consultation assistant endpoints + live WebSocket."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.api.routers.patients import patient_for_user
+from app.core.config import settings
 from app.core.db import SessionLocal, get_db
 from app.core.rbac import Principal
 from app.core.security import decode_access_token
@@ -20,8 +21,14 @@ from app.services.consultation import (
     create_summary_draft,
 )
 from app.speech.languages import LANGUAGES, PRIORITY_CODES
-from app.speech.speech_providers import speech_provider_name, tts_available, tts_provider_name
-from app.speech.translation import provider_name, translate
+from app.speech.speech_providers import (
+    speech_capabilities,
+    speech_provider_name,
+    transcribe,
+    tts_available,
+    tts_provider_name,
+)
+from app.speech.translation import provider_name, translate, translation_capabilities
 
 router = APIRouter(prefix="/consultations", tags=["consultations"])
 
@@ -33,20 +40,67 @@ def languages():
 
 @router.get("/provider-status")
 def provider_status():
+    translation_engine = provider_name()
+    speech_engine = speech_provider_name()
+    simulation_mode = translation_engine in ("local_simulation", "unavailable")
+    if translation_engine in ("argos_local", "nllb_local"):
+        translation_detail = f"Real offline translation active ({translation_engine})."
+    elif translation_engine in ("azure", "google", "openai"):
+        translation_detail = f"Cloud translation configured ({translation_engine})."
+    elif translation_engine == "local_simulation":
+        translation_detail = "Explicit simulation mode: text is NOT translated."
+    else:
+        translation_detail = "No translation engine available: original text is returned unchanged."
     return {
-        "speech_provider": speech_provider_name(),
-        "translation_provider": provider_name(),
+        "speech_provider": speech_engine,
+        "translation_provider": translation_engine,
         "tts_provider": tts_provider_name(),
         "tts_server_available": tts_available(),
         "browser_tts_supported_hint": "Browser speechSynthesis used client-side when available.",
-        "simulation_mode": provider_name() == "local_simulation",
+        "simulation_mode": simulation_mode,
+        "translation_capabilities": translation_capabilities(),
+        "speech_capabilities": speech_capabilities(),
         "honest_status": (
-            "local_simulation mode: NO live speech-to-text or real translation is configured. "
-            "Text simulation works; voice capture requires a configured provider + human review."
+            f"{translation_detail} Speech: "
+            + ("offline Whisper transcription available." if speech_engine == "faster_whisper_local"
+               else f"{speech_engine}.")
         ),
         "human_interpreter_fallback": HUMAN_INTERPRETER_FALLBACK,
         "audio_retention_default": False,
         "requires_explicit_consent": True,
+    }
+
+
+@router.post("/transcribe")
+async def transcribe_audio(
+    file: UploadFile = File(...),
+    language: str = Form("en"),
+    consent_confirmed: bool = Form(False),
+    principal: Principal = Depends(get_current_user),
+):
+    """Server-side speech-to-text for browsers/devices without Web Speech.
+
+    Audio is processed in-memory and NOT retained. Explicit consent is required.
+    """
+    if not consent_confirmed:
+        raise HTTPException(status_code=400, detail="Explicit consent is required before audio transcription.")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty audio upload.")
+    if len(data) > settings.MAX_AUDIO_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Audio file too large.")
+    mime = (file.content_type or "application/octet-stream").lower()
+    if not (mime.startswith("audio/") or mime.startswith("video/") or mime in ("application/octet-stream",)):
+        raise HTTPException(status_code=415, detail=f"Unsupported audio type: {mime}")
+    r = transcribe(data, language=language, mime_type=mime)
+    return {
+        "text": r.text,
+        "language": r.language,
+        "provider": r.provider,
+        "confidence": r.confidence,
+        "uncertain": r.uncertain,
+        "note": r.note,
+        "audio_retained": False,
     }
 
 

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Badge, Button, Card, Disclaimer, Field, PageHeader, inputClass } from "@/components/ui";
@@ -62,7 +62,7 @@ function Consult() {
 
   function toggleMic() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setErr("This browser does not support live speech recognition. Use text simulation mode."); return; }
+    if (!SR) { setErr("This browser does not support live speech recognition. Use the “Upload audio” button (server transcription) or type the turn."); return; }
     if (micOn) { recogRef.current?.stop(); setMicOn(false); return; }
     const r = new SR(); r.lang = speaker === "patient" ? patientLang : doctorLang; r.interimResults = false; r.continuous = false;
     r.onresult = (e: any) => { setInput(prev => (prev ? prev + " " : "") + e.results[0][0].transcript); };
@@ -74,6 +74,22 @@ function Consult() {
   async function makeSummary() { if (consultationId) setSummary(await api.consultationSummary(consultationId)); }
   async function confirmSummary() { if (summary) { const r = await api.confirmSummary(summary.id, { note: "Reviewed by user" }); setSummary({ ...summary, status: r.status }); } }
 
+  async function uploadAudio(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    setErr("");
+    if (!patientConsent || !doctorConsent) { setErr("Both consents are required before audio transcription."); e.target.value = ""; return; }
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("language", speaker === "patient" ? patientLang : doctorLang);
+    fd.append("consent_confirmed", "true");
+    try {
+      const r = await api.transcribe(fd);
+      if (r.text) setInput(prev => (prev ? prev + " " : "") + r.text);
+      if (!r.text || r.uncertain) setErr(r.note || "Transcription uncertain — please review before sending.");
+    } catch (ex: any) { setErr(ex.message); }
+    finally { e.target.value = ""; }
+  }
+
   const langName = (c: string) => langs.find(l => l.code === c)?.name || c;
 
   return (
@@ -83,7 +99,7 @@ function Consult() {
       {status && (
         <Card className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={status.simulation_mode ? "warn" : "success"}>{status.simulation_mode ? "Simulation mode" : status.translation_provider}</Badge>
+            <Badge tone={status.simulation_mode ? "warn" : "success"}>{status.simulation_mode ? "No real translation engine" : status.translation_provider}</Badge>
             <span className="text-xs text-slate-500">speech: {status.speech_provider} · translation: {status.translation_provider} · tts: {status.tts_provider}</span>
           </div>
           <p className="mt-2 text-xs text-slate-600">{status.honest_status}</p>
@@ -130,11 +146,15 @@ function Consult() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <select className={inputClass + " max-w-[10rem]"} value={speaker} onChange={e => setSpeaker(e.target.value as any)}><option value="patient">Patient speaking</option><option value="doctor">Doctor speaking</option></select>
-              <input className={inputClass + " flex-1"} value={input} onChange={e => setInput(e.target.value)} placeholder="Type a turn (text simulation) or use mic…" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); sendTurn(); } }} />
+              <input className={inputClass + " flex-1"} value={input} onChange={e => setInput(e.target.value)} placeholder="Type a turn or use the mic / audio upload…" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); sendTurn(); } }} />
               <Button variant="secondary" onClick={toggleMic} disabled={!micAvailable}>{micOn ? "Stop mic" : "Mic"}</Button>
+              <label className="cursor-pointer rounded-lg border border-lavender-200 px-3 py-2 text-sm text-lavender-600 hover:bg-lavender-50">
+                Upload audio
+                <input type="file" accept="audio/*" className="hidden" onChange={uploadAudio} />
+              </label>
               <Button onClick={sendTurn}>Send turn</Button>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
+            <p className="mt-2 text-xs text-slate-500">Uploaded audio is transcribed in memory and not retained. Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
           </Card>
 
           <Card className="mt-4">
