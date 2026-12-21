@@ -57,9 +57,13 @@ def create_consultation(db: Session, patient_id: str, *, doctor_id: str | None, 
 
 
 def add_turn(db: Session, consultation: Consultation, *, speaker: str, original_language: str, original_text: str,
-             target_language: str, consent_confirmed: bool) -> tuple[ConsultationTranscript, Translation]:
+             target_language: str, consent_confirmed: bool) -> tuple[ConsultationTranscript, Translation, str]:
     if not consent_confirmed:
         raise ValueError("Consent must be confirmed for this participant before capturing a turn.")
+
+    # Translate BEFORE writing to the database: local neural translation can take
+    # seconds on first use and must not hold the SQLite write lock meanwhile.
+    result = translate(original_text, original_language, target_language)
 
     turn_index = db.query(ConsultationTranscript).filter(ConsultationTranscript.consultation_id == consultation.id).count()
     transcript = ConsultationTranscript(
@@ -69,14 +73,13 @@ def add_turn(db: Session, consultation: Consultation, *, speaker: str, original_
     db.add(transcript)
     db.flush()
 
-    result = translate(original_text, original_language, target_language)
     translation = Translation(
         transcript_id=transcript.id, target_language=target_language, translated_text=result.translated_text,
         provider=result.provider, confidence=result.confidence, uncertain=result.uncertain,
     )
     db.add(translation)
     db.flush()
-    return transcript, translation
+    return transcript, translation, result.note
 
 
 def consultation_view(db: Session, consultation: Consultation) -> dict:

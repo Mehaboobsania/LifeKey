@@ -108,7 +108,8 @@ async def transcribe_audio(
 def translate_text(text: str, source_language: str, target_language: str, principal: Principal = Depends(get_current_user)):
     r = translate(text, source_language, target_language)
     return TranslationOut(original_text=r.original_text, translated_text=r.translated_text, source_language=r.source_language,
-                          target_language=r.target_language, provider=r.provider, confidence=r.confidence, uncertain=r.uncertain)
+                          target_language=r.target_language, provider=r.provider, confidence=r.confidence, uncertain=r.uncertain,
+                          note=r.note)
 
 
 @router.post("", status_code=201)
@@ -141,7 +142,7 @@ def add_consultation_turn(consultation_id: str, payload: TurnCreate, principal: 
     # infer target language: patient speaks patient_language -> doctor gets English-ish; we use explicit or counterpart
     target = payload.target_language or ("en" if payload.speaker == "patient" else c.language or "en")
     try:
-        transcript, translation = add_turn(
+        transcript, translation, note = add_turn(
             db, c, speaker=payload.speaker, original_language=payload.original_language, original_text=payload.original_text,
             target_language=target, consent_confirmed=payload.consent_confirmed,
         )
@@ -152,7 +153,8 @@ def add_consultation_turn(consultation_id: str, payload: TurnCreate, principal: 
         "turn_index": transcript.turn_index, "speaker": transcript.speaker, "original_language": transcript.original_language,
         "original_text": transcript.original_text, "translated_text": translation.translated_text,
         "target_language": translation.target_language, "provider": translation.provider,
-        "confidence": translation.confidence, "uncertain": translation.uncertain, "timestamp": transcript.timestamp.isoformat(),
+        "confidence": translation.confidence, "uncertain": translation.uncertain,
+        "note": note, "timestamp": transcript.timestamp.isoformat(),
     }
 
 

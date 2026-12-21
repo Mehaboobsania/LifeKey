@@ -281,6 +281,7 @@ class TranslationOut(BaseModel):
     provider: str
     confidence: float
     uncertain: bool
+    note: str = ""
 
 
 class SummaryConfirmRequest(BaseModel):

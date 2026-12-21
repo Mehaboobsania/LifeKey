@@ -96,6 +96,7 @@ async def email_import(file: UploadFile = File(...), principal: Principal = Depe
                                 source_label="Email ingestion")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    db.commit()  # release the write lock before slow OCR runs
     process_document(db, doc, actor=principal.user)
     db.commit()
     return {"document_id": doc.id, "status": "processed", "note": "Imported locally; no email provider credentials used."}
@@ -113,6 +114,7 @@ async def hospital_portal_import(file: UploadFile = File(...), principal: Princi
                                 source_label="Hospital portal import")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    db.commit()  # release the write lock before slow OCR runs
     process_document(db, doc, actor=principal.user)
     db.commit()
     return {"document_id": doc.id, "status": "processed"}

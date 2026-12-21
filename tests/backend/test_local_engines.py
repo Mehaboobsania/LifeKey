@@ -70,6 +70,28 @@ def test_translation_uses_real_engine_when_available(monkeypatch):
     assert result.uncertain is False
 
 
+def test_romanized_indic_input_is_flagged_not_silently_echoed(monkeypatch):
+    """'naaku thala noppi' typed as Telugu must not come back as a 'successful' translation."""
+    monkeypatch.setattr(settings, "TRANSLATION_PROVIDER", "auto")
+    import app.speech.translation as tr
+
+    monkeypatch.setattr(tr, "_argos_installed", lambda: False)
+    monkeypatch.setattr(tr, "_nllb_weights_present", lambda: True)
+    called = {"nllb": False}
+    monkeypatch.setattr(tr, "_nllb_local_translate", lambda *a, **k: called.__setitem__("nllb", True) or TranslationResult("x", "x", "te", "en", "nllb_local", 0.75, False))
+
+    result = translate("naaku thala noppi undhi. endhuku?", "te", "en")
+    assert called["nllb"] is False  # never sent to NLLB (it would echo it unchanged)
+    assert result.translated_text == "naaku thala noppi undhi. endhuku?"
+    assert result.uncertain is True
+    assert result.confidence < 0.5
+    assert "script" in result.note.lower()
+
+    # Native-script Telugu is NOT flagged and goes to the engine.
+    tr.looks_romanized_ok = tr.looks_romanized("\u0c28\u0c3e\u0c15\u0c41 \u0c24\u0c32\u0c28\u0c4a\u0c2a\u0c4d\u0c2a\u0c3f", "te")
+    assert tr.looks_romanized_ok is False
+
+
 def test_translation_same_language_is_passthrough():
     result = translate("metformin 500 mg", "en", "en")
     assert result.translated_text == "metformin 500 mg"

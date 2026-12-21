@@ -10,7 +10,9 @@ from app.core.config import settings
 
 connect_args: dict = {}
 if settings.is_sqlite:
-    connect_args = {"check_same_thread": False}
+    # Wait for a concurrent writer instead of failing immediately with
+    # "database is locked" (slow local AI calls can hold a write briefly).
+    connect_args = {"check_same_thread": False, "timeout": 30}
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -25,6 +27,7 @@ if settings.is_sqlite:
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(dbapi_connection, connection_record):  # noqa: ANN001
         cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA busy_timeout=30000")
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.close()

@@ -86,16 +86,22 @@ try {
   $ErrorActionPreference = $prevPref
 }
 
+$logDir = Join-Path $Root "storage\logs"
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$backendOut = Join-Path $logDir "backend.out.log"; $backendErr = Join-Path $logDir "backend.err.log"
+$frontendOut = Join-Path $logDir "frontend.out.log"; $frontendErr = Join-Path $logDir "frontend.err.log"
+
 Write-Host "Starting backend on http://localhost:8000 ..."
 # NOTE: '--app-dir backend' (relative) avoids issues with spaces in $Root on Windows.
-$backend = Start-Process -FilePath $VenvPython -ArgumentList @("-m","uvicorn","app.main:app","--host","127.0.0.1","--port","8000","--app-dir","backend") -WorkingDirectory $Root -PassThru
+$backend = Start-Process -FilePath $VenvPython -ArgumentList @("-m","uvicorn","app.main:app","--host","127.0.0.1","--port","8000","--app-dir","backend") -WorkingDirectory $Root -RedirectStandardOutput $backendOut -RedirectStandardError $backendErr -PassThru
 
 Write-Host "Starting frontend on http://localhost:3000 ..."
-$frontend = Start-Process -FilePath "npm.cmd" -ArgumentList @("run","dev") -WorkingDirectory (Join-Path $Root "frontend") -PassThru
+$frontend = Start-Process -FilePath "npm.cmd" -ArgumentList @("run","dev") -WorkingDirectory (Join-Path $Root "frontend") -RedirectStandardOutput $frontendOut -RedirectStandardError $frontendErr -PassThru
 
 Write-Host ""
 Write-Host "LIFEKEY running: frontend http://localhost:3000  backend http://localhost:8000/docs" -ForegroundColor Green
 Write-Host "Demo password for all demo accounts: LifekeyDemo123!  (synthetic data only)"
+Write-Host "Logs: storage\logs\backend.err.log and storage\logs\frontend.out.log"
 Write-Host "Press Ctrl+C to stop; closing processes..."
 try {
   Wait-Process -Id $backend.Id, $frontend.Id

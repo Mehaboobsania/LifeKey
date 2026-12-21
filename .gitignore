@@ -26,6 +26,7 @@ secrets/
 storage/files/
 storage/outbox/
 storage/exports/
+storage/logs/
 storage/lifekey.db*
 !storage/.gitkeep
 !storage/files/.gitkeep

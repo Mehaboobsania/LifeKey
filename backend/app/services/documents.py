@@ -101,10 +101,8 @@ def process_document(db: Session, doc: MedicalDocument, actor: User | None = Non
     """Run OCR + classification + extraction + integrity for a stored document."""
     from app.services.integrity import check_document_duplicate, check_missing_date, run_integrity_for_document
 
-    doc.processing_status = "processing"
-    doc.ocr_status = "processing"
-    db.flush()
-
+    # OCR runs BEFORE any database write in this unit of work so a slow local
+    # OCR pass never holds the SQLite write lock (other requests would block).
     try:
         from app.document_processing.storage import read_bytes
 
@@ -112,7 +110,6 @@ def process_document(db: Session, doc: MedicalDocument, actor: User | None = Non
     except Exception:
         data = b""
 
-    # ---- OCR ----
     try:
         ocr = run_ocr(data, doc.mime_type)
     except Exception:
@@ -120,6 +117,8 @@ def process_document(db: Session, doc: MedicalDocument, actor: User | None = Non
 
         ocr = OCRResult("", 0.0, "local_fallback", 1, True, "OCR failed.")
 
+    doc.processing_status = "processing"
+    doc.ocr_status = "processing"
     doc.ocr_text = ocr.text
     doc.ocr_engine = ocr.engine
     doc.ocr_confidence = ocr.confidence

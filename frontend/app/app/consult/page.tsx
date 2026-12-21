@@ -139,6 +139,7 @@ function Consult() {
                   <div className="flex items-center justify-between"><strong>{t.speaker}</strong><Badge tone={t.uncertain ? "warn" : "success"}>{t.uncertain ? "translation uncertain" : `confidence ${(t.confidence ?? 0).toFixed(2)}`}</Badge></div>
                   <p className="mt-1 text-xs text-slate-500">[{langName(t.original_language)}] original: {t.original_text}</p>
                   <p className="mt-1">[{langName(t.target_language)}] translated: {t.translated_text}</p>
+                  {t.note && <p className={`mt-1 text-xs ${t.uncertain ? "text-amber-700" : "text-slate-500"}`}>{t.note}</p>}
                   <button className="mt-1 text-xs text-lavender-600 underline" onClick={() => speak(t.translated_text, t.target_language)}>Replay translation</button>
                 </div>
               ))}
@@ -154,7 +155,7 @@ function Consult() {
               </label>
               <Button onClick={sendTurn}>Send turn</Button>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Uploaded audio is transcribed in memory and not retained. Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
+            <p className="mt-2 text-xs text-slate-500">Type in the selected language&apos;s own script (e.g. తెలుగు, हिन्दी) — the offline model does not translate romanized text such as &quot;naaku thala noppi&quot;; use the mic or Upload audio for speech. Uploaded audio is transcribed in memory and not retained. Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
           </Card>
 
           <Card className="mt-4">

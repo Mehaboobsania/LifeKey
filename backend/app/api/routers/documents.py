@@ -52,6 +52,9 @@ async def upload_document(
 
     record_audit(db, "document_uploaded", actor=principal.user, resource_type="medical_document",
                  resource_id=doc.id, patient_id=doc.patient_id, metadata={"filename": doc.original_filename, "source": source})
+    # Commit the registration first so the OCR/extraction pipeline below does not
+    # run inside a write transaction (keeps SQLite responsive during slow OCR).
+    db.commit()
 
     # process pipeline (synchronous local; background jobs optional)
     process_document(db, doc, actor=principal.user)

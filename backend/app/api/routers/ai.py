@@ -35,6 +35,12 @@ def ai_status():
 def chat(payload: ChatRequest, patient_id: str | None = None, principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
     patient = _resolve_patient(db, principal, patient_id)
 
+    # Retrieval + answer generation happen BEFORE any database write so a slow
+    # external LLM call never holds the SQLite write lock.
+    chunks = retrieve(db, patient.id, payload.question)
+    context = build_context(chunks)
+    result = generate_answer(payload.question, context)
+
     conversation = None
     if payload.conversation_id:
         conversation = db.get(AIConversation, payload.conversation_id)
@@ -43,10 +49,6 @@ def chat(payload: ChatRequest, patient_id: str | None = None, principal: Princip
         db.add(conversation); db.flush()
 
     db.add(AIMessage(conversation_id=conversation.id, role="user", content=payload.question))
-
-    chunks = retrieve(db, patient.id, payload.question)
-    context = build_context(chunks)
-    result = generate_answer(payload.question, context)
 
     citations = [
         Citation(document_id=c.document_id, document_title=c.document_title, page=c.page,

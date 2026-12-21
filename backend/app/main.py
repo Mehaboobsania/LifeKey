@@ -65,8 +65,19 @@ async def security_headers(request: Request, call_next):
 
 @app.exception_handler(Exception)
 async def safe_errors(request: Request, exc: Exception):  # noqa: ANN001
-    # safe error messages; no internals leaked
-    return JSONResponse(status_code=500, content={"detail": "An internal error occurred. Please try again."})
+    # Log the real error server-side; never leak internals to the client.
+    import logging
+
+    logging.getLogger("lifekey").exception("Unhandled error on %s %s", request.method, request.url.path)
+    resp = JSONResponse(status_code=500, content={"detail": "An internal error occurred. Please try again."})
+    # Without CORS headers a browser hides this 500 behind a generic
+    # "Failed to fetch" — add them for allowed origins so the real message shows.
+    origin = request.headers.get("origin")
+    if origin and origin in settings.cors_origins:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Access-Control-Allow-Credentials"] = "true"
+        resp.headers["Vary"] = "Origin"
+    return resp
 
 
 # ---- routers ----

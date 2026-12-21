@@ -50,6 +50,36 @@ _NLLB_LANG = {
 }
 
 
+# Native script Unicode blocks for Indic/Urdu languages. Offline NLLB expects
+# native script: romanized input (e.g. "naaku thala noppi") comes back unchanged.
+_NATIVE_SCRIPT_RANGES = {
+    "te": (0x0C00, 0x0C7F), "hi": (0x0900, 0x097F), "ur": (0x0600, 0x06FF),
+    "ta": (0x0B80, 0x0BFF), "kn": (0x0C80, 0x0CFF), "ml": (0x0D00, 0x0D7F),
+    "bn": (0x0980, 0x09FF), "mr": (0x0900, 0x097F), "gu": (0x0A80, 0x0AFF),
+    "pa": (0x0A00, 0x0A7F), "or": (0x0B00, 0x0B7F), "as": (0x0980, 0x09FF),
+}
+
+
+def looks_romanized(text: str, source_language: str) -> bool:
+    """True when an Indic/Urdu source text is written only in Latin letters."""
+    rng = _NATIVE_SCRIPT_RANGES.get(source_language)
+    if not rng:
+        return False
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return False
+    native = sum(1 for ch in letters if rng[0] <= ord(ch) <= rng[1])
+    return native == 0
+
+
+def _romanized_note(source_language: str) -> str:
+    return (
+        f"Input is written in Latin letters (romanized {language_name(source_language)}). "
+        f"The offline translation model needs {language_name(source_language)} script; the text was left unchanged. "
+        "Type in the language's own script, or use the microphone/Upload audio so speech is transcribed in native script."
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Capability probing
 # --------------------------------------------------------------------------- #
@@ -150,10 +180,23 @@ def translate(text: str, source_language: str, target_language: str) -> Translat
     else:
         order = [configured]
 
+    romanized = looks_romanized(text, source_language)
+    skipped_local = False
     for engine in order:
+        if romanized and engine in ("argos_local", "nllb_local"):
+            # NLLB/Argos cannot translate romanized Indic text (it would echo it back).
+            skipped_local = True
+            continue
         result = _try_engine(engine, text, source_language, target_language)
         if result is not None:
             return result
+
+    if romanized and skipped_local:
+        return TranslationResult(
+            original_text=text, translated_text=text, source_language=source_language,
+            target_language=target_language, provider=provider_name(), confidence=0.2, uncertain=True,
+            note=_romanized_note(source_language),
+        )
 
     return _unavailable(text, source_language, target_language)
 
