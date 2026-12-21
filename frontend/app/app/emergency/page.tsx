@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
-import { Button, Card, Disclaimer, PageHeader } from "@/components/ui";
+import { Button, Card, Disclaimer, PageHeader, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function PatientEmergencyPage() {
@@ -43,9 +43,24 @@ function PatientEmergency() {
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Emergency profile preview</h2>
-          <p className="mt-1 text-xs text-slate-500">What an authorised responder can see (restricted, minimum-necessary).</p>
-          <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-slate-50 p-2 text-xs">{JSON.stringify(preview, null, 2)}</pre>
+          <h2 className="font-semibold">What an authorised responder will see</h2>
+          <p className="mt-1 text-xs text-slate-500">Restricted, minimum-necessary profile. A responder must be signed in as an emergency professional, enter a reason, and every view is logged and expires after a short time.</p>
+          {!preview ? <div className="flex justify-center p-4"><Spinner /></div> : (
+            <div className="mt-3 space-y-3 text-sm">
+              <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
+                <strong>{preview.name}</strong> · Patient code {preview.patient_code}
+                {preview.date_of_birth ? ` · Born ${preview.date_of_birth}` : ""}
+              </p>
+              <PreviewBlock title="Important warnings" items={preview.important_warnings} empty="None documented" />
+              <PreviewBlock title="Blood group" text={preview.blood_group ? `${preview.blood_group} ${preview.blood_group_verified ? "(verified)" : "(unverified)"}` : "Not documented"} />
+              <PreviewBlock title="Allergies" items={(preview.allergies || []).map((a: any) => `${a.allergen}${a.reaction ? ` — ${a.reaction}` : ""}${a.severity ? ` (${a.severity})` : ""}`)} empty="Not documented" />
+              <PreviewBlock title="Current & recent medicines" items={(preview.current_and_recent_medications || []).map((m: any) => [m.name, m.dosage, m.frequency].filter(Boolean).join(" "))} empty="Not documented" />
+              <PreviewBlock title="Conditions" items={(preview.documented_conditions || []).map((c: any) => c.name)} empty="Not documented" />
+              <PreviewBlock title="Emergency contacts" items={(preview.emergency_contacts || []).map((c: any) => [c.name, c.phone, c.relation ? `(${c.relation})` : ""].filter(Boolean).join(" "))} empty="Not documented" />
+              {preview.unresolved_information && <p className="text-xs text-amber-700">{preview.unresolved_information}</p>}
+              <p className="text-xs text-slate-500">{preview.not_documented_note}</p>
+            </div>
+          )}
         </Card>
       </div>
 
@@ -62,6 +77,18 @@ function PatientEmergency() {
         </ul>
         <p className="mt-2 text-xs text-slate-500">All emergency access is logged in your audit history. Post-emergency audit preserved.</p>
       </Card>
+    </div>
+  );
+}
+
+function PreviewBlock({ title, items, empty, text }: { title: string; items?: string[]; empty?: string; text?: string }) {
+  const list = (items || []).filter(Boolean);
+  return (
+    <div>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</h3>
+      {text ? <p className="text-slate-700">{text}</p> : list.length ? (
+        <ul className="mt-0.5 list-disc pl-5 text-slate-700">{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      ) : <p className="text-slate-500">{empty || "Not documented"}</p>}
     </div>
   );
 }

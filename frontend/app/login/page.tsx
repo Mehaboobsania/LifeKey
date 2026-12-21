@@ -22,9 +22,16 @@ export default function LoginPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  function safeNext(): string | null {
+    if (typeof window === "undefined") return null;
+    const n = new URLSearchParams(window.location.search).get("next");
+    if (!n || !n.startsWith("/") || n.startsWith("//") || n.startsWith("/login")) return null;
+    return n;
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
-    try { const u = await login(email, password); router.push(homeForRole(u.role)); }
+    try { const u = await login(email, password); router.push(safeNext() || homeForRole(u.role)); }
     catch (ex: any) { setErr(ex.message || "Login failed"); }
     finally { setBusy(false); }
   }
