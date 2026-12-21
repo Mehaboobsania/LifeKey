@@ -191,6 +191,10 @@ Everything below runs on your machine. First model download needs internet; afte
 ## Configuring speech & translation
 `SPEECH_PROVIDER=auto` / `TRANSLATION_PROVIDER=auto` prefer real **offline** engines (Whisper, NLLB-200/Argos), then configured cloud providers (**Azure Speech**, **Google Translate**, **OpenAI**). `local_simulation` is only used when explicitly selected; it is labelled as **not a real translation**. The consultation UI shows the effective engines, keeps the original transcript separate, requires explicit consent, and never invents medication names or dosages. Status: `GET /api/v1/consultations/provider-status`. Type in the language's own script (e.g. తెలుగు, हिन्दी) or use the mic / **Upload audio** — romanized text such as "naaku thala noppi" is flagged **uncertain** with an explanation instead of being echoed back as if it were translated. **Human interpreter fallback** for critical communication. Languages: te, hi, ur, en, ta, kn, ml, bn, +more.
 
+**Speed:** the cached offline translation model is preloaded in the background when the backend starts (`LOCAL_MODEL_WARMUP=true`), so the first translation is ready shortly after startup. Later turns take a few seconds on CPU.
+
+**Consultation Memory Mode (plain-language draft):** "Generate draft summary" writes the summary in **simple words in the patient's consultation language** (Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam, Bengali, English) using the patient's own words and the stored translation of the doctor's statements. Headings and the "not a diagnosis" note are localised; an English version is available for clinicians/sharing, and the raw structured JSON is hidden under a collapsible "Technical details" section for developers. Nothing is stored in medical memory until the patient confirms; an optional correction note is saved with it.
+
 ## Integrations (honest)
 - **ABDM/ABHA:** `ABDM_PROVIDER=sandbox_mock` default = **synthetic sandbox mock; NOT real ABDM connectivity**. Consent-based discovery + FHIR-compatible structures. Real adapter `abdm_sandbox`/`abdm_production` requires `ABDM_CLIENT_ID/SECRET` + live env; honest error otherwise.
 - **Email-to-LIFEKEY:** local import (`.pdf/.jpg/.png` attachments); `EmailProvider` adapter; **no Gmail access without credentials + authorisation**.
@@ -246,7 +250,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Multilingual consultation (8+ langs, original+translation, speaker/turns, consent, voice opt, interpreter fallback) + WebSocket | ✅ real offline translation + speech (or configured cloud) |
 | System capability report (`/system/capabilities`) + Settings UI | ✅ real_local/configured/demo/unavailable |
 | Password reset (email link, single-use token, session revocation) | ✅ SMTP or local outbox |
-| Consultation Memory Mode (structured draft; review+confirm; patient vs doctor) | ✅ + tested |
+| Consultation Memory Mode (plain-language draft in patient's language + English; review+confirm; patient vs doctor) | ✅ + tested |
 | Consultation context brief + share selection + PDF | ✅ + tested |
 | Completeness Index (documentation, not health) + historical comparison | ✅ |
 | Doctor features (patients, history, brief, notes, prescriptions, observations, summary review, quick share, medical history sharing) | ✅ |

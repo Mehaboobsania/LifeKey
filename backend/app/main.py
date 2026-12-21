@@ -29,6 +29,22 @@ async def lifespan(app: FastAPI):
         db.rollback()
     finally:
         db.close()
+
+    # Preload the cached offline translation model in the background so the first
+    # translation does not stall for 1-2 minutes. Never downloads; failures ignored.
+    if settings.LOCAL_MODEL_WARMUP and settings.TRANSLATION_PROVIDER.strip().lower() in ("auto", "nllb_local", "argos_local"):
+        import threading
+
+        def _warm_local_models() -> None:
+            try:
+                from app.speech import translation as tr
+
+                if tr.provider_name() == "nllb_local":
+                    tr._nllb_load()
+            except Exception:
+                pass
+
+        threading.Thread(target=_warm_local_models, name="lifekey-model-warmup", daemon=True).start()
     yield
 
 

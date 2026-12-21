@@ -175,7 +175,10 @@ def draft_summary(consultation_id: str, principal: Principal = Depends(get_curre
     _authorize_consultation(db, principal, c)
     s = create_summary_draft(db, c)
     db.commit(); db.refresh(s)
-    return {"id": s.id, "status": s.status, "structured": s.structured, "review_required": True}
+    return {"id": s.id, "status": s.status,
+            "plain_summary": s.plain_summary, "plain_summary_english": s.plain_summary_english,
+            "plain_summary_language": s.plain_summary_language,
+            "structured": s.structured, "review_required": True}
 
 
 @router.post("/summaries/{summary_id}/confirm")

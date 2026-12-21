@@ -18,7 +18,7 @@ function Consult() {
   const [input, setInput] = useState(""); const [speaker, setSpeaker] = useState<"patient" | "doctor">("patient");
   const [micOn, setMicOn] = useState(false); const [micAvailable, setMicAvailable] = useState(false);
   const [muted, setMuted] = useState(false); const [voiceOn, setVoiceOn] = useState(true);
-  const [summary, setSummary] = useState<any>(null); const [err, setErr] = useState("");
+  const [summary, setSummary] = useState<any>(null); const [summaryNote, setSummaryNote] = useState(""); const [summaryBusy, setSummaryBusy] = useState(false); const [err, setErr] = useState("");
   const recogRef = useRef<any>(null);
 
   useEffect(() => {
@@ -71,8 +71,22 @@ function Consult() {
     recogRef.current = r; r.start(); setMicOn(true);
   }
 
-  async function makeSummary() { if (consultationId) setSummary(await api.consultationSummary(consultationId)); }
-  async function confirmSummary() { if (summary) { const r = await api.confirmSummary(summary.id, { note: "Reviewed by user" }); setSummary({ ...summary, status: r.status }); } }
+  async function makeSummary() {
+    if (!consultationId) return;
+    setErr(""); setSummaryBusy(true);
+    try { setSummary(await api.consultationSummary(consultationId)); setSummaryNote(""); }
+    catch (ex: any) { setErr(ex.message); }
+    finally { setSummaryBusy(false); }
+  }
+  async function confirmSummary() {
+    if (!summary) return;
+    setErr(""); setSummaryBusy(true);
+    try {
+      const r = await api.confirmSummary(summary.id, { note: summaryNote.trim() || "Reviewed and confirmed by user" });
+      setSummary({ ...summary, status: r.status });
+    } catch (ex: any) { setErr(ex.message); }
+    finally { setSummaryBusy(false); }
+  }
 
   async function uploadAudio(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; if (!file) return;
@@ -160,12 +174,45 @@ function Consult() {
 
           <Card className="mt-4">
             <h2 className="mb-2 font-semibold">3. Consultation Memory Mode</h2>
-            <p className="text-sm text-slate-500">Generate a structured draft. You must review & confirm before it's stored in permanent medical memory.</p>
-            <div className="mt-3 flex gap-2"><Button onClick={makeSummary}>Generate draft summary</Button></div>
+            <p className="text-sm text-slate-500">
+              LIFEKEY writes a draft summary of this conversation in simple words in <strong>{langName(patientLang)}</strong>.
+              You check it first — nothing is saved to your medical memory until you confirm.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button onClick={makeSummary} disabled={summaryBusy}>{summaryBusy && !summary ? "Writing your summary…" : summary ? "Generate a fresh draft" : "Generate draft summary"}</Button>
+              {summary && <span className="text-xs text-slate-500">Draft only · not saved yet</span>}
+            </div>
             {summary && (
-              <div className="mt-3 rounded-lg border border-lavender-100 p-3">
-                <pre className="max-h-72 overflow-auto rounded-lg bg-slate-50 p-2 text-xs">{JSON.stringify(summary.structured, null, 2)}</pre>
-                <Button className="mt-2" onClick={confirmSummary} disabled={summary.status === "confirmed"}>{summary.status === "confirmed" ? "Confirmed" : "Review & confirm → store"}</Button>
+              <div className={`mt-4 rounded-xl border p-4 ${summary.status === "confirmed" ? "border-teal-200 bg-teal-50" : "border-lavender-200 bg-lavender-50/50"}`}>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold">{summary.status === "confirmed" ? "✓ Saved to your records" : "Please read this draft carefully"}</h3>
+                  <Badge tone={summary.status === "confirmed" ? "success" : "warn"}>{summary.status === "confirmed" ? "confirmed" : "draft — not saved"}</Badge>
+                </div>
+                <div lang={summary.plain_summary_language} className="whitespace-pre-wrap rounded-lg bg-white p-4 text-sm leading-relaxed text-slate-800 shadow-sm">
+                  {summary.plain_summary}
+                </div>
+                {summary.plain_summary_language !== "en" && summary.plain_summary_english && (
+                  <details className="mt-2 text-sm">
+                    <summary className="cursor-pointer text-lavender-600">Show English version (for doctors / sharing)</summary>
+                    <div lang="en" className="mt-2 whitespace-pre-wrap rounded-lg bg-white p-4 text-sm leading-relaxed text-slate-700">{summary.plain_summary_english}</div>
+                  </details>
+                )}
+                {summary.status !== "confirmed" ? (
+                  <div className="mt-3 space-y-2">
+                    <label className="block text-sm font-medium text-slate-700" htmlFor="summary-note">Anything to add or correct? (optional)</label>
+                    <input id="summary-note" className={inputClass} value={summaryNote} onChange={e => setSummaryNote(e.target.value)} placeholder="e.g. The headache started 3 days ago" />
+                    <div className="flex flex-wrap gap-2">
+                      <Button onClick={confirmSummary} disabled={summaryBusy}>{summaryBusy ? "Saving…" : "Yes, this is correct — save to my records"}</Button>
+                    </div>
+                    <p className="text-xs text-slate-500">Not right? Generate a fresh draft after adding or correcting the turns above. Nothing is stored until you confirm.</p>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-teal-800">This summary is now part of your medical memory. You can find it on your Timeline.</p>
+                )}
+                <details className="mt-3 text-xs text-slate-500">
+                  <summary className="cursor-pointer">Technical details (structured data — for developers)</summary>
+                  <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-slate-50 p-2 text-xs">{JSON.stringify(summary.structured, null, 2)}</pre>
+                </details>
               </div>
             )}
           </Card>

@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     WHISPER_COMPUTE_TYPE: str = "int8"
     NLLB_MODEL: str = "facebook/nllb-200-distilled-600M"
     TRANSLATION_AUTO_DOWNLOAD_MODELS: bool = True
+    LOCAL_MODEL_WARMUP: bool = True  # load cached NLLB translation model in the background at startup
     TRANSLATION_MAX_CHARS: int = 2000
     AUDIO_RETENTION_DEFAULT: bool = False
     AUDIO_RETENTION_DAYS: int = 30

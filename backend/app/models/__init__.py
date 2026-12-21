@@ -508,6 +508,11 @@ class ConsultationSummary(Base):
     patient_id: Mapped[str] = mapped_column(ForeignKey("patient_profiles.id"), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(255), default="Consultation summary")
     structured: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Plain-language summary for the patient (in their preferred language) and an
+    # English version for clinicians / sharing. Never JSON in the patient's face.
+    plain_summary: Mapped[str] = mapped_column(Text, default="")
+    plain_summary_english: Mapped[str] = mapped_column(Text, default="")
+    plain_summary_language: Mapped[str] = mapped_column(String(16), default="en")
     status: Mapped[str] = mapped_column(String(32), default="draft")  # draft|reviewed|confirmed
     generated_by: Mapped[str] = mapped_column(String(32), default="local_fallback")
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
