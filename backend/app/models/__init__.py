@@ -107,6 +107,12 @@ class PatientProfile(Base):
     emergency_contact_relation: Mapped[str] = mapped_column(String(64), default="")
     preferred_language: Mapped[str] = mapped_column(String(16), default="en")
     preferences: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Optional emergency PIN for responders who do not have a LIFEKEY account.
+    # Stored only as a bcrypt hash. Empty hash = PIN (break-glass) access disabled.
+    emergency_pin_hash: Mapped[str] = mapped_column(String(255), default="")
+    emergency_pin_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    emergency_pin_failures: Mapped[int] = mapped_column(Integer, default=0)
+    emergency_pin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
 
@@ -264,6 +270,8 @@ class EmergencyAccessSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notified_patient: Mapped[bool] = mapped_column(Boolean, default=False)
+    # account = signed-in emergency professional; emergency_pin = no-account break-glass with patient PIN
+    access_method: Mapped[str] = mapped_column(String(32), default="account")
 
 
 # ----------------------------- Medical documents -----------------------------

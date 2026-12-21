@@ -41,6 +41,19 @@ def db():
 
 @pytest.fixture()
 def client(db):
+    # Isolate in-memory rate limiters between tests (emergency workflow tests make many requests).
+    from app.api import deps
+
+    for lim in (getattr(deps, "_rate_limiter", None), getattr(deps, "_emergency_limiter", None)):
+        for obj in (lim, getattr(lim, "_fallback", None)):
+            hits = getattr(obj, "_hits", None)
+            lock = getattr(obj, "_lock", None)
+            if hits is not None:
+                if lock is not None:
+                    with lock:
+                        hits.clear()
+                else:
+                    hits.clear()
     with TestClient(app) as c:
         yield c
 

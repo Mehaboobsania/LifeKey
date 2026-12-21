@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.security import generate_secure_token
+from app.core.security import generate_secure_token, hash_password, verify_password
 from app.models import (
     Allergy,
     Appointment,
@@ -32,6 +32,29 @@ from app.models import (
 from app.services.notifications import notify
 
 EMERGENCY_SCOPE = ["allergies", "medications", "conditions", "history", "emergency_contacts", "warnings"]
+
+
+class EmergencyPinNotEnabled(ValueError):
+    """This patient has not set an emergency PIN (PIN/break-glass access is off)."""
+
+
+class EmergencyPinLocked(ValueError):
+    """Too many incorrect PIN attempts; temporarily locked."""
+
+
+class EmergencyPinIncorrect(ValueError):
+    """The supplied emergency PIN did not match."""
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def as_utc(dt: datetime | None) -> datetime | None:
+    """SQLite returns naive datetimes; treat stored values as UTC."""
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 # what patients control; defaults
 DEFAULT_EMERGENCY_POLICY = {
@@ -112,7 +135,7 @@ def request_emergency_access(db: Session, *, qr_token: str, professional: User, 
         token=generate_secure_token(settings.QR_TOKEN_BYTES),
         reason=reason, status="active", scope=EMERGENCY_SCOPE,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.EMERGENCY_SESSION_TTL_MINUTES),
-        notified_patient=False,
+        notified_patient=False, access_method="account",
     )
     db.add(sess)
     db.flush()
@@ -142,6 +165,143 @@ def revoke_emergency_session(db: Session, session_id: str, patient_id: str, acto
     db.flush()
     record_audit(db, "emergency_access_revoked", actor=actor, resource_type="emergency_access_session",
                  resource_id=sess.id, patient_id=patient_id)
+
+
+# ---------------- Emergency PIN (no-account break-glass access) ----------------
+# A responder without a LIFEKEY account needs BOTH the patient's QR token (something
+# physically on the patient's phone/card) AND the patient's emergency PIN (known to
+# the patient / printed on their emergency card). Possession of the QR alone is not
+# enough. Every attempt is logged; a correct entry opens a short, restricted,
+# revocable session and notifies the patient.
+
+def _is_trivial_pin(pin: str) -> bool:
+    """Reject PINs anyone could guess from the card: 0000, 1111, 1234, 4321, ..."""
+    if len(set(pin)) == 1:
+        return True
+    asc = all(int(pin[i + 1]) == (int(pin[i]) + 1) % 10 for i in range(len(pin) - 1))
+    desc = all(int(pin[i + 1]) == (int(pin[i]) - 1) % 10 for i in range(len(pin) - 1))
+    return asc or desc
+
+
+def set_emergency_pin(db: Session, patient: PatientProfile, pin: str, *, actor: User | None = None) -> None:
+    pin = (pin or "").strip()
+    if not (pin.isdigit() and 4 <= len(pin) <= 8):
+        raise ValueError("Emergency PIN must be 4 to 8 digits (numbers only).")
+    if _is_trivial_pin(pin):
+        raise ValueError("That PIN is too easy to guess. Choose 4 to 8 digits that are not all the same or consecutive (e.g. not 0000, 1111, 1234 or 4321).")
+    patient.emergency_pin_hash = hash_password(pin)
+    patient.emergency_pin_set_at = _utcnow()
+    patient.emergency_pin_failures = 0
+    patient.emergency_pin_locked_until = None
+    db.flush()
+    record_audit(db, "emergency_pin_set", actor=actor, resource_type="patient_profile",
+                 resource_id=patient.id, patient_id=patient.id)
+
+
+def clear_emergency_pin(db: Session, patient: PatientProfile, *, actor: User | None = None) -> None:
+    patient.emergency_pin_hash = ""
+    patient.emergency_pin_set_at = None
+    patient.emergency_pin_failures = 0
+    patient.emergency_pin_locked_until = None
+    db.flush()
+    record_audit(db, "emergency_pin_removed", actor=actor, resource_type="patient_profile",
+                 resource_id=patient.id, patient_id=patient.id)
+
+
+def request_emergency_access_with_pin(
+    db: Session, *, qr_token: str, pin: str, responder_name: str, responder_organisation: str = "",
+    reason: str, ip: str = "", user_agent: str = "",
+) -> EmergencyAccessSession:
+    """No-account emergency access: QR token + patient's emergency PIN + responder name + reason."""
+    now = _utcnow()
+    name = (responder_name or "").strip()
+    org = (responder_organisation or "").strip()
+    reason_clean = (reason or "").strip()
+    if len(name) < 2:
+        raise ValueError("Please enter your name so the patient knows who accessed their record.")
+    if len(reason_clean) < 3:
+        raise ValueError("Please enter the reason for emergency access.")
+    if not (pin or "").strip().isdigit():
+        raise EmergencyPinIncorrect("Incorrect emergency PIN.")
+
+    qr = resolve_qr(db, qr_token)
+    if not qr:
+        record_audit(db, "emergency_access_denied", resource_type="qr_identity", success=False,
+                     ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "invalid_or_expired_qr", "method": "emergency_pin"})
+        db.flush()
+        raise ValueError("Invalid, revoked, or expired QR token.")
+
+    patient = db.get(PatientProfile, qr.patient_id)
+    if not patient or not patient.emergency_pin_hash:
+        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
+                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "pin_not_enabled", "method": "emergency_pin"})
+        db.flush()
+        raise EmergencyPinNotEnabled(
+            "This patient has not enabled emergency PIN access. If you are a signed-in emergency "
+            "professional, use the professional sign-in instead. In a life-threatening emergency call "
+            "local emergency services."
+        )
+
+    locked_until = as_utc(patient.emergency_pin_locked_until)
+    if locked_until and locked_until > now:
+        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
+                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "pin_locked", "method": "emergency_pin"})
+        db.flush()
+        raise EmergencyPinLocked(
+            "Too many incorrect PIN attempts. Emergency PIN access is temporarily locked for this patient. "
+            "A signed-in emergency professional can still request access, the patient can reset the PIN, "
+            "and in a life-threatening emergency call local emergency services."
+        )
+
+    if not verify_password((pin or "").strip(), patient.emergency_pin_hash):
+        attempts = (patient.emergency_pin_failures or 0) + 1
+        if attempts >= settings.EMERGENCY_PIN_MAX_ATTEMPTS:
+            patient.emergency_pin_locked_until = now + timedelta(minutes=settings.EMERGENCY_PIN_LOCK_MINUTES)
+            patient.emergency_pin_failures = 0
+        else:
+            patient.emergency_pin_failures = attempts
+        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
+                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "incorrect_pin", "method": "emergency_pin", "attempt": attempts})
+        db.flush()
+        raise EmergencyPinIncorrect(
+            "Incorrect emergency PIN. Check the PIN on the patient's emergency card or phone, or ask the patient. "
+            "This attempt was logged."
+        )
+
+    # Correct PIN: clear counters and open a short, restricted session.
+    patient.emergency_pin_failures = 0
+    patient.emergency_pin_locked_until = None
+    professional_label = f"{name} ({org})" if org else name
+    sess = EmergencyAccessSession(
+        patient_id=qr.patient_id, qr_identity_id=qr.id,
+        professional_user_id=None, professional_name=professional_label,
+        token=generate_secure_token(settings.QR_TOKEN_BYTES),
+        reason=reason_clean, status="active", scope=EMERGENCY_SCOPE,
+        expires_at=now + timedelta(minutes=settings.EMERGENCY_SESSION_TTL_MINUTES),
+        notified_patient=False, access_method="emergency_pin",
+    )
+    db.add(sess)
+    db.flush()
+
+    record_audit(db, "emergency_access_granted", resource_type="emergency_access_session",
+                 resource_id=sess.id, patient_id=qr.patient_id, ip_address=ip, user_agent=user_agent,
+                 metadata={"reason": reason_clean, "professional": sess.professional_name,
+                           "responder": name, "organisation": org,
+                           "expires_at": sess.expires_at.isoformat(), "method": "emergency_pin"})
+
+    notify(db, patient.user_id, type="emergency_access",
+           title="Emergency access to your records (emergency PIN)",
+           body=f"{sess.professional_name} opened your emergency profile without an account, using your emergency PIN. "
+                f"Reason: {reason_clean}. Access expires at {sess.expires_at.isoformat()}. "
+                "If this was not a real emergency, revoke it now and change your emergency PIN.",
+           link="/app/emergency", patient_id=patient.id)
+    sess.notified_patient = True
+    db.flush()
+    return sess
 
 
 def build_emergency_profile(db: Session, patient: PatientProfile, policy: dict | None = None) -> dict:

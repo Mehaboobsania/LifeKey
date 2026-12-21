@@ -245,6 +245,20 @@ class EmergencyRequestAccess(BaseModel):
     professional_name: str = ""
 
 
+class EmergencyBreakGlassRequest(BaseModel):
+    """Access by a responder who has no LIFEKEY account, using the patient's emergency PIN."""
+    token: str = Field(min_length=8, max_length=512)
+    pin: str = Field(min_length=4, max_length=8, pattern=r"^\d{4,8}$")
+    responder_name: str = Field(min_length=2, max_length=160)
+    responder_organisation: str = Field(default="", max_length=160)
+    reason: str = Field(min_length=3, max_length=1000)
+    attestation: bool = False
+
+
+class EmergencyPinSet(BaseModel):
+    pin: str = Field(min_length=4, max_length=8, pattern=r"^\d{4,8}$")
+
+
 class EmergencySessionOut(BaseModel):
     session_token: str
     expires_at: datetime

@@ -111,6 +111,10 @@ export const api = {
   // emergency
   emergencyResolve: (token: string) => req(`/emergency/resolve${qs({ token })}`),
   emergencyRequestAccess: (body: any) => req("/emergency/request-access", { method: "POST", body: JSON.stringify(body) }),
+  emergencyBreakGlass: (body: any) => req("/emergency/break-glass", { method: "POST", body: JSON.stringify(body) }),
+  emergencyPinSet: (pin: string) => req("/emergency/pin", { method: "POST", body: JSON.stringify({ pin }) }),
+  emergencyPinRemove: () => req("/emergency/pin", { method: "DELETE" }),
+  emergencyPinStatus: () => req("/emergency/pin/status"),
   emergencyProfile: (session_token: string) => req(`/emergency/profile${qs({ session_token })}`),
   emergencyRevoke: (session_id: string) => req(`/emergency/revoke${qs({ session_id })}`, { method: "POST" }),
   emergencySessions: () => req("/emergency/sessions"),

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
-import { Button, Card, Disclaimer, PageHeader, Spinner } from "@/components/ui";
+import { Button, Card, Disclaimer, Field, PageHeader, Spinner, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function PatientEmergencyPage() {
@@ -13,6 +13,10 @@ export default function PatientEmergencyPage() {
 function PatientEmergency() {
   const [qr, setQr] = useState<any>(null); const [img, setImg] = useState("");
   const [sessions, setSessions] = useState<any[]>([]); const [preview, setPreview] = useState<any>(null);
+  // Emergency PIN (break-glass access for responders with no LIFEKEY account)
+  const [pinStatus, setPinStatus] = useState<any>(null);
+  const [pinInput, setPinInput] = useState(""); const [pinBusy, setPinBusy] = useState(false);
+  const [pinMsg, setPinMsg] = useState(""); const [pinErr, setPinErr] = useState("");
 
   const reload = useCallback(async () => {
     const q = await api.myQr(); setQr(q);
@@ -20,8 +24,28 @@ function PatientEmergency() {
     setImg(await QRCode.toDataURL(url, { width: 240, margin: 1 }));
     setSessions(await api.emergencySessions().catch(() => []));
     setPreview(await api.emergencyPreview().catch(() => null));
+    setPinStatus(await api.emergencyPinStatus().catch(() => null));
   }, []);
   useEffect(() => { reload(); }, [reload]);
+
+  async function savePin(e: React.FormEvent) {
+    e.preventDefault(); setPinMsg(""); setPinErr(""); setPinBusy(true);
+    try {
+      const r = await api.emergencyPinSet(pinInput.trim());
+      setPinInput(""); setPinMsg(r.note || "Emergency PIN saved."); await reload();
+    } catch (ex: any) { setPinErr(ex.message || "Could not save the PIN."); }
+    finally { setPinBusy(false); }
+  }
+
+  async function removePin() {
+    if (!confirm("Remove your emergency PIN? Responders without a LIFEKEY account will no longer be able to open your emergency profile.")) return;
+    setPinMsg(""); setPinErr(""); setPinBusy(true);
+    try {
+      const r = await api.emergencyPinRemove();
+      setPinMsg(r.note || "Emergency PIN removed."); setPinInput(""); await reload();
+    } catch (ex: any) { setPinErr(ex.message || "Could not remove the PIN."); }
+    finally { setPinBusy(false); }
+  }
 
   const fullUrl = qr ? window.location.origin + qr.access_url : "";
 
@@ -32,7 +56,7 @@ function PatientEmergency() {
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="font-semibold">Your emergency QR</h2>
-          <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. Scan requires an authenticated emergency professional + a logged reason. A QR scan does not prove anyone is a doctor.</p>
+          <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. For a responder <strong>without</strong> a LIFEKEY account, you can also set an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every scan request still needs a reason and is logged.</p>
           {img && <img src={img} alt="Emergency access QR code" className="my-3 h-56 w-56" />}
           <p className="break-all text-xs text-slate-400">{fullUrl}</p>
           <div className="mt-3 flex gap-2">
@@ -44,7 +68,7 @@ function PatientEmergency() {
 
         <Card>
           <h2 className="font-semibold">What an authorised responder will see</h2>
-          <p className="mt-1 text-xs text-slate-500">Restricted, minimum-necessary profile. A responder must be signed in as an emergency professional, enter a reason, and every view is logged and expires after a short time.</p>
+          <p className="mt-1 text-xs text-slate-500">Restricted, minimum-necessary profile. A responder must either be signed in as an emergency professional or use your QR + emergency PIN, enter a reason, and every view is logged and expires after a short time.</p>
           {!preview ? <div className="flex justify-center p-4"><Spinner /></div> : (
             <div className="mt-3 space-y-3 text-sm">
               <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
@@ -65,12 +89,61 @@ function PatientEmergency() {
       </div>
 
       <Card className="mt-4">
+        <h2 className="font-semibold">Emergency PIN — for responders who don&apos;t have a LIFEKEY account</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          In an emergency, a bystander, paramedic or a clinician at another hospital may not have a LIFEKEY login.
+          If you set a personal emergency PIN, they can open this same restricted emergency profile using <strong>your QR code + this PIN</strong>,
+          plus their name and a reason. The PIN is stored only as a secure hash, is never on the QR code, and is never shown to anyone.
+        </p>
+        <ul className="mt-2 list-disc pl-5 text-xs text-slate-500">
+          <li>Every attempt is logged in your audit history; 5 wrong PIN tries lock PIN access for 15 minutes.</li>
+          <li>When the PIN is used, you are notified and can revoke that session immediately (below).</li>
+          <li>You can change or remove the PIN at any time. Without a PIN, only signed-in emergency professionals can request access.</li>
+          <li>Share the PIN only with people you trust, and never post it publicly. Avoid easy PINs like 0000, 1111 or 1234.</li>
+        </ul>
+        <div className="mt-3">
+          {!pinStatus ? <div className="flex justify-center p-2"><Spinner /></div> : (
+            <p className="text-sm">
+              Status:{" "}
+              {pinStatus.enabled
+                ? <span className="font-medium text-emerald-700">PIN access is ON</span>
+                : <span className="font-medium text-slate-600">PIN access is OFF</span>}
+              {pinStatus.enabled && pinStatus.set_at && <span className="text-xs text-slate-400"> · set {new Date(pinStatus.set_at).toLocaleString()}</span>}
+              {pinStatus.locked && <span className="block text-xs text-red-600">Temporarily locked after too many wrong attempts{pinStatus.locked_until ? ` until ${new Date(pinStatus.locked_until).toLocaleTimeString()}` : ""}. You can still change the PIN below.</span>}
+            </p>
+          )}
+        </div>
+        <form onSubmit={savePin} className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-[200px] flex-1">
+            <Field label={pinStatus?.enabled ? "Change emergency PIN (4–8 digits)" : "Set emergency PIN (4–8 digits)"} hint="Numbers only. Do not use 0000, 1111, 1234 or similar.">
+              <input className={inputClass} type="password" inputMode="numeric" pattern="\d{4,8}" maxLength={8} autoComplete="new-password"
+                value={pinInput} onChange={e => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="••••" required />
+            </Field>
+          </div>
+          <Button type="submit" disabled={pinBusy || pinInput.trim().length < 4}>{pinBusy ? "Saving…" : pinStatus?.enabled ? "Change PIN" : "Set PIN"}</Button>
+          {pinStatus?.enabled && <Button type="button" variant="danger" onClick={removePin} disabled={pinBusy}>Remove PIN</Button>}
+        </form>
+        {pinMsg && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{pinMsg}</p>}
+        {pinErr && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{pinErr}</p>}
+      </Card>
+
+      <Card className="mt-4">
         <h2 className="font-semibold">Emergency access history</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {sessions.map((s: any) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-lavender-100 p-2">
-              <span>{s.professional} · {s.reason}<br /><span className="text-xs text-slate-400">{s.created_at} → {s.expires_at}</span></span>
-              <span className="flex items-center gap-2"><span className="text-xs">{s.status}</span>{s.status === "active" && <Button variant="danger" onClick={async () => { await api.emergencyRevoke(s.id); reload(); }}>Revoke</Button>}</span>
+              <span>
+                {s.professional} · {s.reason}
+                <br />
+                <span className="text-xs text-slate-400">
+                  {s.access_method === "emergency_pin" ? "Emergency PIN (responder without an account)" : "Signed-in professional account"}
+                  {" · "}{new Date(s.created_at).toLocaleString()} → expires {new Date(s.expires_at).toLocaleTimeString()}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="text-xs font-medium capitalize">{s.status === "active" ? "Active" : s.status === "revoked" ? "Revoked by you" : s.status === "expired" ? "Expired" : s.status}</span>
+                {s.status === "active" && <Button variant="danger" onClick={async () => { await api.emergencyRevoke(s.id); reload(); }}>Revoke</Button>}
+              </span>
             </li>
           ))}
           {!sessions.length && <li className="text-slate-500">No emergency access events.</li>}

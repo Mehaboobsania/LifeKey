@@ -139,7 +139,7 @@ All passwords: **`LifekeyDemo123!`** (seeded in development).
 | Emergency medical | `emergency@lifekey.demo` |
 | Administrator | `admin@lifekey.demo` |
 
-Demo patient has synthetic allergies (penicillin), conditions (hypertension, type-2 diabetes), medications (metformin, amlodipine), HbA1c series, events, a seeded conflict, generated synthetic PDFs, emergency QR, and consents (doctor/family/caregiver).
+Demo patient has synthetic allergies (penicillin), conditions (hypertension, type-2 diabetes), medications (metformin, amlodipine), HbA1c series, events, a seeded conflict, generated synthetic PDFs, emergency QR, an emergency PIN for break-glass demos (synthetic demo PIN: **`4826`**; change or remove it from **Emergency** as the patient), and consents (doctor/family/caregiver).
 
 ### Demo workflow
 1. Login patient → **Smart scan** upload a synthetic PDF/image → review extracted facts → confirm.
@@ -148,7 +148,9 @@ Demo patient has synthetic allergies (penicillin), conditions (hypertension, typ
 4. **Consultation** → pick languages → consent → type/translate turns → draft + confirm summary.
 5. **Sharing** → grant doctor/family/caregiver; revoke. **Audit** history. **Emergency QR**.
 6. Login doctor (granted) → patient history → brief → add note/prescription → quick share.
-7. Login emergency → scan/paste QR token → reason → time-limited emergency profile.
+7. **Emergency access** (`/emergency`, linked from the landing page) — two routes, both logged, time-limited (15 min), revocable by the patient, and notified to the patient:
+   - **No account (break-glass):** responder opens the patient's QR link, enters their name, organisation (optional), the patient's personal **emergency PIN** (set by the patient on `/app/emergency`; synthetic demo PIN `4826`), a reason and an attestation. The QR alone is never enough; 5 wrong PINs lock PIN access for 15 min; attempts are audited.
+   - **Signed-in emergency professional / doctor / admin:** sign in on the same page (or log in with `emergency@lifekey.demo`), paste the QR token, enter a reason, and request access. Patient/family/caregiver accounts are refused with no data shown.
 8. **Export** JSON/CSV/FHIR/PDF.
 
 ---

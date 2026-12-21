@@ -34,6 +34,8 @@ from app.models import (
 from app.services.emergency import create_or_regenerate_qr
 
 DEMO_PASSWORD = "LifekeyDemo123!"
+# Synthetic demo only: lets you try "no account? use the patient's emergency PIN" on a fresh local seed.
+DEMO_EMERGENCY_PIN = "4826"
 
 DEMO_USERS = [
     (ROLE_ADMIN, "admin@lifekey.demo", "Demo Administrator"),
@@ -80,6 +82,7 @@ def seed(db: Session) -> None:
         phone="+91-9000000000", email=patient_user.email, city="Hyderabad", country="India",
         emergency_contact_name="Rohan Sharma", emergency_contact_phone="+91-9111111111", emergency_contact_relation="brother",
         preferred_language="en",
+        emergency_pin_hash=hash_password(DEMO_EMERGENCY_PIN), emergency_pin_set_at=datetime.now(timezone.utc),
         preferences={"no_known_allergies": False, "no_surgeries": False, "family_history": "Mother: hypertension; Father: type 2 diabetes",
                      "emergency_policy": {"show_allergies": True, "show_medications": True, "show_conditions": True, "show_blood_group": True}},
     )
