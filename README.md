@@ -321,7 +321,7 @@ LIFEKEY/
 - **Password-reset email not received:** `EMAIL_DELIVERY=outbox` writes files to `storage/outbox`; set `EMAIL_DELIVERY=smtp` + SMTP credentials for real delivery.
 - **Frontend can't reach backend:** `NEXT_PUBLIC_API_URL=http://localhost:8000`; backend CORS `BACKEND_CORS_ORIGINS`.
 - **Long paths:** keep project short path; enable Windows long paths.
-- **OneDrive sync:** if odd issues, move project to a non-synced folder (e.g. `C:\Projects\LIFEKEY`).
+- **OneDrive sync:** if odd issues, move project to a non-synced folder (e.g. `C:\Projects\LIFEKEY`). If `next dev` stops with `EINVAL ... readlink ...\.next\package.json` (OneDrive placeholder files), delete `frontend\.next` (`Remove-Item -Recurse -Force frontend\.next`) and start the frontend again.
 
 ---
 

@@ -18,11 +18,18 @@ function PatientEmergency() {
   const [pinInput, setPinInput] = useState(""); const [pinBusy, setPinBusy] = useState(false);
   const [pinMsg, setPinMsg] = useState(""); const [pinErr, setPinErr] = useState("");
   const [cardMsg, setCardMsg] = useState(""); const [cardErr, setCardErr] = useState("");
+  const [qrErr, setQrErr] = useState("");
 
   const reload = useCallback(async () => {
-    const q = await api.myQr(); setQr(q);
-    const url = window.location.origin + q.access_url;
-    setImg(await QRCode.toDataURL(url, { width: 240, margin: 1 }));
+    try {
+      const q = await api.myQr(); setQr(q);
+      const url = window.location.origin + q.access_url;
+      setImg(await QRCode.toDataURL(url, { width: 240, margin: 1 }));
+      setQrErr("");
+    } catch (ex: any) {
+      setImg("");
+      setQrErr(ex.message || "Could not load your emergency QR code. Check that the backend is running, then reload this page.");
+    }
     setSessions(await api.emergencySessions().catch(() => []));
     setPreview(await api.emergencyPreview().catch(() => null));
     setPinStatus(await api.emergencyPinStatus().catch(() => null));
@@ -66,8 +73,12 @@ function PatientEmergency() {
         <Card>
           <h2 className="font-semibold">Your emergency QR</h2>
           <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. For a responder <strong>without</strong> a LIFEKEY account, you can also set an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every access request still needs a reason and is logged.</p>
-          {img && <img src={img} alt="Emergency access QR code" className="my-3 h-56 w-56" />}
-          <p className="break-all text-xs text-slate-400">{fullUrl}</p>
+          {img
+            ? <img src={img} alt="Emergency access QR code" className="my-3 h-56 w-56 rounded-lg border border-lavender-100 bg-white p-2" />
+            : qrErr
+              ? <p role="alert" className="my-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{qrErr}</p>
+              : <div className="my-3 flex h-56 w-56 items-center justify-center rounded-lg border border-lavender-100 bg-white"><Spinner /></div>}
+          {fullUrl && <p className="break-all text-xs text-slate-400">{fullUrl}</p>}
           <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
             <p className="text-xs text-slate-500">Your patient code (printed on your emergency card)</p>
             <p className="text-lg font-semibold tracking-wide">{preview?.patient_code || "…"}</p>
