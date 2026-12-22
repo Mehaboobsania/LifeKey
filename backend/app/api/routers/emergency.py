@@ -16,12 +16,13 @@ from app.services.emergency import (
     EmergencyPinIncorrect,
     EmergencyPinLocked,
     EmergencyPinNotEnabled,
+    as_utc,
     build_emergency_profile,
     clear_emergency_pin,
+    find_patients_for_emergency,
     request_emergency_access,
     request_emergency_access_with_pin,
-    as_utc,
-    resolve_qr,
+    resolve_subject,
     revoke_emergency_session,
     set_emergency_pin,
 )
@@ -33,19 +34,67 @@ EMERGENCY_ROLES = {ROLE_EMERGENCY, ROLE_DOCTOR, ROLE_ADMIN}
 
 @router.get("/resolve")
 def resolve(token: str, request: Request, db: Session = Depends(get_db), _rl=Depends(emergency_rate_limit)):
-    """Resolve a QR token to a minimal emergency identity. NO medical data. NO access granted."""
-    qr = resolve_qr(db, token)
-    if not qr:
-        raise HTTPException(status_code=404, detail="Invalid, revoked, or expired QR token.")
-    patient = db.get(PatientProfile, qr.patient_id)
+    """Resolve a QR token (or the printed patient code) to a minimal emergency identity.
+
+    NO medical data. NO access granted. Accepting the patient code here lets a
+    responder check the code printed on the emergency card before entering the PIN.
+    """
+    patient, method, _qr_id = resolve_subject(db, token)
+    if not patient:
+        raise HTTPException(status_code=404, detail="Invalid, revoked, or expired QR link, or unknown patient code.")
     return {
         "resolved": True,
-        "patient_code": patient.patient_code if patient else None,
-        "pin_enabled": bool(patient and patient.emergency_pin_hash),
+        "method": method,
+        "patient_code": patient.patient_code,
+        "pin_enabled": bool(patient.emergency_pin_hash),
         "message": "Emergency identity resolved. Access to medical information requires a logged emergency-access request: either a signed-in emergency professional, or the patient's emergency PIN.",
         "requires_authentication": True,
         "requires_reason": True,
-        "note": "A QR scan does not prove the scanner is a doctor or grant access.",
+        "note": "Knowing a QR link or patient code does not prove you are a clinician or grant access on its own.",
+    }
+
+
+@router.get("/lookup", dependencies=[Depends(emergency_rate_limit)])
+def lookup_patient(
+    request: Request,
+    q: str = "",
+    dob: str = "",
+    principal: Principal = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Find a patient WITHOUT their QR code/link — signed-in emergency professionals only.
+
+    Search by registered phone number, patient code, or full name + date of birth.
+    Returns identity confirmation fields ONLY (no medical data). Every matched patient's
+    audit history records the lookup; actual record access still needs a separate
+    reasoned, logged, time-limited emergency access request.
+    """
+    if principal.role not in EMERGENCY_ROLES:
+        raise HTTPException(status_code=403, detail="Only signed-in emergency medical personnel (or doctor/admin) may search for a patient. Ask the patient or their family for the QR link or emergency card instead.")
+    try:
+        method, patients = find_patients_for_emergency(db, q, dob)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    results = [{
+        "patient_code": p.patient_code,
+        "name": f"{p.first_name} {p.last_name}".strip() or "Patient",
+        "date_of_birth": p.date_of_birth.isoformat() if p.date_of_birth else None,
+        "pin_enabled": bool(p.emergency_pin_hash),
+    } for p in patients]
+    ip, ua = client_ip(request), request.headers.get("user-agent", "")
+    if patients:
+        for p in patients:
+            record_audit(db, "emergency_patient_lookup", actor=principal.user, resource_type="patient_profile",
+                         resource_id=p.id, patient_id=p.id, ip_address=ip, user_agent=ua,
+                         metadata={"method": method})
+    else:
+        record_audit(db, "emergency_patient_lookup", actor=principal.user, resource_type="patient_profile",
+                     ip_address=ip, user_agent=ua, metadata={"method": method, "matches": 0})
+    db.commit()
+    return {
+        "method": method,
+        "results": results,
+        "note": "Identity check only — no medical information is shown until you request access with a reason. That request is logged and the patient is notified.",
     }
 
 
@@ -53,9 +102,9 @@ def resolve(token: str, request: Request, db: Session = Depends(get_db), _rl=Dep
 def break_glass_access(payload: EmergencyBreakGlassRequest, request: Request, db: Session = Depends(get_db)):
     """Emergency access for a responder WITHOUT a LIFEKEY account.
 
-    Requires the patient's QR token (scanned from the patient's phone/card) AND the
-    patient's personal emergency PIN, plus the responder's name, a reason and an
-    explicit attestation. Wrong PINs are counted and lock PIN access temporarily for
+    Requires the patient's QR token (scanned from the patient's phone/card) OR the
+    patient code printed on their emergency card, AND the patient's personal emergency
+    PIN, plus the responder's name, a reason and an explicit attestation. Wrong PINs are counted and lock PIN access temporarily for
     that patient. Every attempt is audited; a successful session is short-lived,
     restricted to the minimum-necessary emergency profile, revocable by the patient,
     and the patient is notified.
@@ -233,8 +282,8 @@ def emergency_card_pdf(principal: Principal = Depends(get_current_user), db: Ses
     line("Emergency contacts:", True)
     for ct in prof["emergency_contacts"][:3]:
         line(f"- {ct['name']} {ct['phone']} ({ct['relation']})")
-    line("Scan QR for time-limited access: signed-in emergency professional, OR QR + the patient's emergency PIN (no account).", True)
-    line("The PIN is set in LIFEKEY and is not printed on this card.")
+    line("Scan QR at /emergency, or type patient code + emergency PIN (no account).", True)
+    line("The emergency PIN is set in LIFEKEY and is not printed on this card.")
     if qr:
         line(qr.token[:0] + "See app/emergency QR. Token NOT printed here.")  # never print raw token on a printable card? print scan URL path only
         line("/emergency?token=<scan-in-app>")

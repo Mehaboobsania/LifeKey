@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Button, Card, Disclaimer, Field, PageHeader, Spinner, inputClass } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, downloadWithAuth } from "@/lib/api";
 
 export default function PatientEmergencyPage() {
   return <RequireAuth roles={["patient"]}><AppShell><PatientEmergency /></AppShell></RequireAuth>;
@@ -17,6 +17,7 @@ function PatientEmergency() {
   const [pinStatus, setPinStatus] = useState<any>(null);
   const [pinInput, setPinInput] = useState(""); const [pinBusy, setPinBusy] = useState(false);
   const [pinMsg, setPinMsg] = useState(""); const [pinErr, setPinErr] = useState("");
+  const [cardMsg, setCardMsg] = useState(""); const [cardErr, setCardErr] = useState("");
 
   const reload = useCallback(async () => {
     const q = await api.myQr(); setQr(q);
@@ -47,6 +48,14 @@ function PatientEmergency() {
     finally { setPinBusy(false); }
   }
 
+  async function downloadCard() {
+    setCardMsg(""); setCardErr("");
+    try {
+      await downloadWithAuth(api.emergencyCardUrl(), "lifekey-emergency-card.pdf");
+      setCardMsg("Emergency card downloaded. Print it and keep it in your wallet or phone case.");
+    } catch (ex: any) { setCardErr(ex.message || "Could not download the emergency card."); }
+  }
+
   const fullUrl = qr ? window.location.origin + qr.access_url : "";
 
   return (
@@ -56,14 +65,27 @@ function PatientEmergency() {
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="font-semibold">Your emergency QR</h2>
-          <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. For a responder <strong>without</strong> a LIFEKEY account, you can also set an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every scan request still needs a reason and is logged.</p>
+          <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. For a responder <strong>without</strong> a LIFEKEY account, you can also set an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every access request still needs a reason and is logged.</p>
           {img && <img src={img} alt="Emergency access QR code" className="my-3 h-56 w-56" />}
           <p className="break-all text-xs text-slate-400">{fullUrl}</p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
+            <p className="text-xs text-slate-500">Your patient code (printed on your emergency card)</p>
+            <p className="text-lg font-semibold tracking-wide">{preview?.patient_code || "…"}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              If the QR can&apos;t be scanned or your phone is unavailable, a responder can type this code together with your emergency PIN on the emergency page.
+            </p>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button onClick={async () => { await api.regenerateQr(); reload(); }}>Regenerate QR</Button>
             <Button variant="danger" onClick={async () => { if (qr && confirm("Revoke this QR? It will stop working.")) { await api.revokeQr(qr.id); reload(); } }}>Revoke QR</Button>
+            <Button variant="ghost" onClick={downloadCard}>Download printable emergency card (PDF)</Button>
           </div>
-          <p className="mt-3 text-xs text-slate-500">Connectivity fallback: if this device can't reach LIFEKEY, use your printed emergency info / emergency contact; verify clinically. Expired/invalid tokens are handled safely.</p>
+          {cardMsg && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{cardMsg}</p>}
+          {cardErr && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{cardErr}</p>}
+          <p className="mt-3 text-xs text-slate-500">
+            The printed card holds the same restricted emergency information <strong>offline</strong> (no app or internet needed) plus your patient code — keep a copy with you.
+            Connectivity fallback: if this device can&apos;t reach LIFEKEY, use your printed emergency info / emergency contact; verify clinically. Expired/invalid tokens are handled safely.
+          </p>
         </Card>
 
         <Card>
@@ -92,8 +114,8 @@ function PatientEmergency() {
         <h2 className="font-semibold">Emergency PIN — for responders who don&apos;t have a LIFEKEY account</h2>
         <p className="mt-1 text-xs text-slate-500">
           In an emergency, a bystander, paramedic or a clinician at another hospital may not have a LIFEKEY login.
-          If you set a personal emergency PIN, they can open this same restricted emergency profile using <strong>your QR code + this PIN</strong>,
-          plus their name and a reason. The PIN is stored only as a secure hash, is never on the QR code, and is never shown to anyone.
+          If you set a personal emergency PIN, they can open this same restricted emergency profile using <strong>your QR code (or the patient code on your printed card) + this PIN</strong>,
+          plus their name and a reason. The PIN is stored only as a secure hash, is never on the QR code or card, and is never shown to anyone.
         </p>
         <ul className="mt-2 list-disc pl-5 text-xs text-slate-500">
           <li>Every attempt is logged in your audit history; 5 wrong PIN tries lock PIN access for 15 minutes.</li>

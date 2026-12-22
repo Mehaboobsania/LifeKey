@@ -47,6 +47,13 @@ export default function EmergencyPortal() {
   const [loginErr, setLoginErr] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
 
+  // Signed-in professional lookup (QR code/link unavailable)
+  const [lookupQ, setLookupQ] = useState("");
+  const [lookupDob, setLookupDob] = useState("");
+  const [lookupRes, setLookupRes] = useState<any>(null);
+  const [lookupErr, setLookupErr] = useState("");
+  const [lookupBusy, setLookupBusy] = useState(false);
+
   // allow token from URL ?token= (from scanning the patient's QR code)
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("token");
@@ -118,6 +125,20 @@ export default function EmergencyPortal() {
     resetPortalState(); setResolved(null);
   }
 
+  async function onLookup(e: React.FormEvent) {
+    e.preventDefault(); setLookupErr(""); setLookupRes(null); setLookupBusy(true);
+    try { setLookupRes(await api.emergencyLookup(lookupQ.trim(), lookupDob.trim())); }
+    catch (ex: any) { setLookupErr(ex.message || "Search failed."); }
+    finally { setLookupBusy(false); }
+  }
+
+  async function pickLookupPatient(code: string) {
+    setErr(""); setResolved(null); setProfile(null); setToken(code);
+    try { setResolved(await api.emergencyResolve(code)); }
+    catch (ex: any) { setErr(ex.message); }
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   if (loading) {
     return <main className="flex min-h-[60vh] items-center justify-center"><Spinner /></main>;
   }
@@ -166,28 +187,30 @@ export default function EmergencyPortal() {
               <>
                 <h2 className="font-semibold">Use the patient&apos;s emergency PIN</h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Works without a LIFEKEY account. You need <strong>both</strong> the patient&apos;s QR link (scanned from their phone or card,
-                  already filled in below) <strong>and</strong> the personal emergency PIN they chose. The PIN is never printed on the QR code.
-                  Wrong PIN attempts are logged, and after 5 wrong tries PIN access locks for 15 minutes.
+                  Works without a LIFEKEY account. You need the patient&apos;s <strong>QR link</strong> (from their phone or card, filled in below)
+                  or the <strong>patient code printed on their emergency card</strong>, <strong>and</strong> the personal emergency PIN they chose.
+                  The PIN is never printed on the QR code or card. Wrong PIN attempts are logged, and after 5 wrong tries PIN access locks for 15 minutes.
                 </p>
                 <form onSubmit={onBreakGlass} className="mt-4 space-y-3">
-                  <Field label="Patient QR token or link">
+                  <Field label="Patient QR link, token, or printed patient code">
                     <div className="flex gap-2">
                       <input className={inputClass} value={token} onChange={e => { setToken(e.target.value); setResolved(null); }}
-                        placeholder="Open the patient's emergency link or paste the token" autoComplete="off" required />
-                      <Button type="button" variant="ghost" onClick={resolve} disabled={!token.trim()}>Check QR</Button>
+                        placeholder="Paste the emergency link/token, or type the code on their card (LK-…)" autoComplete="off" required />
+                      <Button type="button" variant="ghost" onClick={resolve} disabled={!token.trim()}>Check</Button>
                     </div>
                   </Field>
                   {resolved && (
                     <p className={`rounded-lg px-3 py-2 text-sm ${resolved.pin_enabled ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
-                      QR valid · Patient code <strong>{resolved.patient_code}</strong>.{" "}
+                      {resolved.method === "patient_code" ? "Patient code recognised" : "QR valid"} · Patient code <strong>{resolved.patient_code}</strong>.{" "}
                       {resolved.pin_enabled
                         ? "This patient has an emergency PIN. Enter it below."
                         : "This patient has NOT set an emergency PIN. Ask the patient, use a signed-in emergency professional account, or call local emergency services."}
                     </p>
                   )}
                   {!resolved && (
-                    <p className="text-xs text-slate-500">Tip: if someone opened the QR with their phone camera, the token is filled in automatically. You do not need to press &ldquo;Check QR&rdquo; first.</p>
+                    <p className="text-xs text-slate-500">
+                      No QR to scan? Type the patient code printed on their emergency card. If someone opened the QR with their phone camera, the token is filled in automatically — you do not need to press &ldquo;Check&rdquo; first.
+                    </p>
                   )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Your name"><input className={inputClass} value={responderName} onChange={e => setResponderName(e.target.value)} placeholder="e.g. Dr. Rao / Paramedic Kumar" required autoComplete="name" /></Field>
@@ -211,6 +234,9 @@ export default function EmergencyPortal() {
                 <p className="mt-3 text-xs text-slate-500">
                   Have a LIFEKEY emergency account instead?{" "}
                   <button type="button" className="text-lavender-600 underline" onClick={() => { setGateMode("account"); setErr(""); }}>Sign in as an emergency professional</button>.
+                </p>
+                <p className="mt-2 text-xs text-slate-500">
+                  No QR link, no printed card and nobody with the patient has a LIFEKEY account, a link, or the PIN? LIFEKEY cannot safely identify the patient without one of those — call local emergency services. If a hospital has a LIFEKEY emergency account, staff can sign in and find the patient by phone number, patient code, or name + date of birth.
                 </p>
               </>
             ) : (
@@ -299,17 +325,60 @@ export default function EmergencyPortal() {
           <button type="button" className="mt-1 text-xs text-lavender-600 underline" onClick={endSession}>End session and return to the request form</button>
         </EmergencyProfileCard>
       ) : (
-        <Card>
-          <Field label="Scan QR or paste token"><input className={inputClass} value={token} onChange={e => setToken(e.target.value)} placeholder="Emergency token" /></Field>
-          <div className="mt-2"><Button onClick={resolve} disabled={!token.trim()}>Resolve identity</Button></div>
-          {resolved && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm">Resolved patient code <strong>{resolved.patient_code}</strong>. {resolved.message}</p>}
+        <>
+          <Card className="mb-4">
+            <h2 className="font-semibold">QR code or link not available? Find the patient</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Search by the patient&apos;s registered phone number, by patient code, or by full name together with date of birth.
+              This is an identity check only — no medical information is shown until you request access with a reason.
+              Every search is logged in the matched patient&apos;s audit history.
+            </p>
+            <form onSubmit={onLookup} className="mt-3 grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+              <Field label="Phone number, patient code, or full name">
+                <input className={inputClass} value={lookupQ} onChange={e => setLookupQ(e.target.value)}
+                  placeholder="e.g. 9000000000, LK-XXXXXXXXXX, or Ananya Sharma" required autoComplete="off" />
+              </Field>
+              <Field label="Date of birth (name search)">
+                <input className={inputClass} type="date" value={lookupDob} onChange={e => setLookupDob(e.target.value)} />
+              </Field>
+              <Button type="submit" disabled={lookupBusy || lookupQ.trim().length < 2}>{lookupBusy ? "Searching…" : "Search"}</Button>
+            </form>
+            {lookupErr && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{lookupErr}</p>}
+            {lookupRes && (lookupRes.results?.length ? (
+              <ul className="mt-3 space-y-2">
+                {lookupRes.results.map((r: any) => (
+                  <li key={r.patient_code} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-lavender-100 p-2 text-sm">
+                    <span>
+                      <strong>{r.name}</strong> · Patient code {r.patient_code}
+                      {r.date_of_birth ? ` · Born ${r.date_of_birth}` : " · date of birth not recorded"}
+                      <br />
+                      <span className="text-xs text-slate-500">{r.pin_enabled ? "Emergency PIN enabled" : "No emergency PIN set"}</span>
+                    </span>
+                    <Button type="button" variant="ghost" onClick={() => pickLookupPatient(r.patient_code)}>Use this patient</Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                No matching patient found. Check the spelling/date of birth, or try their phone number or patient code. If you still cannot identify the patient, call local emergency services.
+              </p>
+            ))}
+          </Card>
 
-          <Field label="Emergency access reason (required)" hint="e.g. unconscious patient, suspected anaphylaxis, need medications/allergies">
-            <textarea className={inputClass + " mt-1"} value={reason} onChange={e => setReason(e.target.value)} minLength={3} />
-          </Field>
-          <div className="mt-2"><Button onClick={requestAccess} disabled={!resolved || reason.trim().length < 3 || busy}>{busy ? "Requesting…" : "Request time-limited emergency access"}</Button></div>
-          {err && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
-        </Card>
+          <Card>
+            <Field label="Scan QR, paste token/link, or enter patient code">
+              <input className={inputClass} value={token} onChange={e => { setToken(e.target.value); setResolved(null); }} placeholder="Emergency token, link, or LK-… patient code" />
+            </Field>
+            <div className="mt-2"><Button onClick={resolve} disabled={!token.trim()}>Resolve identity</Button></div>
+            {resolved && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm">Resolved patient code <strong>{resolved.patient_code}</strong>. {resolved.message}</p>}
+
+            <Field label="Emergency access reason (required)" hint="e.g. unconscious patient, suspected anaphylaxis, need medications/allergies">
+              <textarea className={inputClass + " mt-1"} value={reason} onChange={e => setReason(e.target.value)} minLength={3} />
+            </Field>
+            <div className="mt-2"><Button onClick={requestAccess} disabled={!resolved || reason.trim().length < 3 || busy}>{busy ? "Requesting…" : "Request time-limited emergency access"}</Button></div>
+            {err && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+          </Card>
+        </>
       )}
     </main>
   );

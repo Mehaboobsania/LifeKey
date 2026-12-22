@@ -9,8 +9,10 @@ QR contains only a secure identifier/URL, never raw medical data.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+import re
+from datetime import date, datetime, timedelta, timezone
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit
@@ -116,21 +118,56 @@ def resolve_qr(db: Session, token: str) -> QRIdentity | None:
     return qr
 
 
+PATIENT_CODE_RE = re.compile(r"^LK-([0-9A-F]{10})$")
+
+
+def normalize_patient_code(value: str) -> str:
+    """Accept 'LK-6C321B9E60', 'lk-6c321b9e60', 'LK6C321B9E60' or spaced/dashed variants."""
+    compact = re.sub(r"[\s-]+", "", (value or "").strip().upper())
+    if compact.startswith("LK") and len(compact) == 12:
+        compact = "LK-" + compact[2:]
+    return compact
+
+
+def resolve_subject(db: Session, token_or_code: str) -> tuple[PatientProfile | None, str, str | None]:
+    """Resolve the patient from EITHER a QR token/URL token OR the printed patient code.
+
+    Returns (patient, method, qr_identity_id). method is "qr" or "patient_code".
+    The patient code is NOT a secret (it is printed on the emergency card); it is
+    only ever accepted together with a second factor (the patient's emergency PIN
+    for responders without an account) or from a signed-in emergency professional.
+    """
+    value = (token_or_code or "").strip()
+    if not value:
+        return None, "", None
+    qr = resolve_qr(db, value)
+    if qr:
+        return db.get(PatientProfile, qr.patient_id), "qr", qr.id
+    code = normalize_patient_code(value)
+    if PATIENT_CODE_RE.match(code):
+        patient = db.query(PatientProfile).filter(PatientProfile.patient_code == code).first()
+        if patient:
+            return patient, "patient_code", None
+    return None, "", None
+
+
 def request_emergency_access(db: Session, *, qr_token: str, professional: User, reason: str,
                              professional_name: str = "", ip: str = "", user_agent: str = "") -> EmergencyAccessSession:
-    """Emergency professional (authenticated, correct role enforced by router) requests access."""
-    qr = resolve_qr(db, qr_token)
-    if not qr:
-        record_audit(db, "emergency_access_denied", actor=professional, resource_type="qr_identity",
-                     success=False, ip_address=ip, user_agent=user_agent, metadata={"reason": "invalid_or_expired_qr"})
-        raise ValueError("Invalid, revoked, or expired QR token.")
+    """Emergency professional (authenticated, correct role enforced by router) requests access.
 
-    patient = db.get(PatientProfile, qr.patient_id)
-    policy = dict(DEFAULT_EMERGENCY_POLICY)
-    policy.update((patient.preferences or {}).get("emergency_policy", {}) if patient else {})
+    The patient is identified by their QR token OR by their patient code (for when
+    the QR link is unavailable). The signed-in professional role is the first factor;
+    the request still needs a reason, is logged, time-limited, revocable and notified.
+    """
+    patient, subject_method, qr_identity_id = resolve_subject(db, qr_token)
+    if not patient:
+        record_audit(db, "emergency_access_denied", actor=professional, resource_type="qr_identity",
+                     success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "invalid_or_expired_qr_or_code", "method": "account"})
+        raise ValueError("Invalid, revoked, or expired QR link, or unknown patient code.")
 
     sess = EmergencyAccessSession(
-        patient_id=qr.patient_id, qr_identity_id=qr.id,
+        patient_id=patient.id, qr_identity_id=qr_identity_id,
         professional_user_id=professional.id, professional_name=professional_name or professional.full_name,
         token=generate_secure_token(settings.QR_TOKEN_BYTES),
         reason=reason, status="active", scope=EMERGENCY_SCOPE,
@@ -141,8 +178,9 @@ def request_emergency_access(db: Session, *, qr_token: str, professional: User, 
     db.flush()
 
     record_audit(db, "emergency_access_granted", actor=professional, resource_type="emergency_access_session",
-                 resource_id=sess.id, patient_id=qr.patient_id, ip_address=ip, user_agent=user_agent,
-                 metadata={"reason": reason, "professional": sess.professional_name, "expires_at": sess.expires_at.isoformat()})
+                 resource_id=sess.id, patient_id=patient.id, ip_address=ip, user_agent=user_agent,
+                 metadata={"reason": reason, "professional": sess.professional_name,
+                           "subject_method": subject_method, "expires_at": sess.expires_at.isoformat()})
 
     # notify patient + designated contact info presence
     if patient:
@@ -224,19 +262,19 @@ def request_emergency_access_with_pin(
     if not (pin or "").strip().isdigit():
         raise EmergencyPinIncorrect("Incorrect emergency PIN.")
 
-    qr = resolve_qr(db, qr_token)
-    if not qr:
+    # QR token (from the phone/card link) OR the patient code printed on the emergency card.
+    patient, subject_method, qr_identity_id = resolve_subject(db, qr_token)
+    if not patient:
         record_audit(db, "emergency_access_denied", resource_type="qr_identity", success=False,
                      ip_address=ip, user_agent=user_agent,
-                     metadata={"reason": "invalid_or_expired_qr", "method": "emergency_pin"})
+                     metadata={"reason": "invalid_or_expired_qr_or_code", "method": "emergency_pin"})
         db.flush()
-        raise ValueError("Invalid, revoked, or expired QR token.")
+        raise ValueError("Invalid, revoked, or expired QR link, or unknown patient code.")
 
-    patient = db.get(PatientProfile, qr.patient_id)
-    if not patient or not patient.emergency_pin_hash:
-        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
-                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
-                     metadata={"reason": "pin_not_enabled", "method": "emergency_pin"})
+    if not patient.emergency_pin_hash:
+        record_audit(db, "emergency_access_denied", resource_type="patient_profile", resource_id=patient.id,
+                     patient_id=patient.id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "pin_not_enabled", "method": "emergency_pin", "subject_method": subject_method})
         db.flush()
         raise EmergencyPinNotEnabled(
             "This patient has not enabled emergency PIN access. If you are a signed-in emergency "
@@ -246,9 +284,9 @@ def request_emergency_access_with_pin(
 
     locked_until = as_utc(patient.emergency_pin_locked_until)
     if locked_until and locked_until > now:
-        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
-                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
-                     metadata={"reason": "pin_locked", "method": "emergency_pin"})
+        record_audit(db, "emergency_access_denied", resource_type="patient_profile", resource_id=patient.id,
+                     patient_id=patient.id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "pin_locked", "method": "emergency_pin", "subject_method": subject_method})
         db.flush()
         raise EmergencyPinLocked(
             "Too many incorrect PIN attempts. Emergency PIN access is temporarily locked for this patient. "
@@ -263,9 +301,10 @@ def request_emergency_access_with_pin(
             patient.emergency_pin_failures = 0
         else:
             patient.emergency_pin_failures = attempts
-        record_audit(db, "emergency_access_denied", resource_type="qr_identity", resource_id=qr.id,
-                     patient_id=qr.patient_id, success=False, ip_address=ip, user_agent=user_agent,
-                     metadata={"reason": "incorrect_pin", "method": "emergency_pin", "attempt": attempts})
+        record_audit(db, "emergency_access_denied", resource_type="patient_profile", resource_id=patient.id,
+                     patient_id=patient.id, success=False, ip_address=ip, user_agent=user_agent,
+                     metadata={"reason": "incorrect_pin", "method": "emergency_pin",
+                               "subject_method": subject_method, "attempt": attempts})
         db.flush()
         raise EmergencyPinIncorrect(
             "Incorrect emergency PIN. Check the PIN on the patient's emergency card or phone, or ask the patient. "
@@ -277,7 +316,7 @@ def request_emergency_access_with_pin(
     patient.emergency_pin_locked_until = None
     professional_label = f"{name} ({org})" if org else name
     sess = EmergencyAccessSession(
-        patient_id=qr.patient_id, qr_identity_id=qr.id,
+        patient_id=patient.id, qr_identity_id=qr_identity_id,
         professional_user_id=None, professional_name=professional_label,
         token=generate_secure_token(settings.QR_TOKEN_BYTES),
         reason=reason_clean, status="active", scope=EMERGENCY_SCOPE,
@@ -288,9 +327,9 @@ def request_emergency_access_with_pin(
     db.flush()
 
     record_audit(db, "emergency_access_granted", resource_type="emergency_access_session",
-                 resource_id=sess.id, patient_id=qr.patient_id, ip_address=ip, user_agent=user_agent,
+                 resource_id=sess.id, patient_id=patient.id, ip_address=ip, user_agent=user_agent,
                  metadata={"reason": reason_clean, "professional": sess.professional_name,
-                           "responder": name, "organisation": org,
+                           "responder": name, "organisation": org, "subject_method": subject_method,
                            "expires_at": sess.expires_at.isoformat(), "method": "emergency_pin"})
 
     notify(db, patient.user_id, type="emergency_access",
@@ -302,6 +341,65 @@ def request_emergency_access_with_pin(
     sess.notified_patient = True
     db.flush()
     return sess
+
+
+def find_patients_for_emergency(db: Session, query: str, dob: str = "") -> tuple[str, list[PatientProfile]]:
+    """Identity-only patient lookup for a SIGNED-IN emergency professional/doctor/admin.
+
+    Used when the QR code/link is unavailable (unconscious patient, dead phone, lost card).
+    Supports:
+      - patient code (exact, e.g. LK-6C321B9E60),
+      - registered phone number (at least 10 digits, matched on digits only),
+      - full name (or part of it) TOGETHER WITH date of birth (YYYY-MM-DD) — the DOB
+        requirement stops name-only browsing/enumeration.
+    Returns (method, patients). NEVER returns medical data — access still requires a
+    logged, reasoned, time-limited request.
+    """
+    q = (query or "").strip()
+    if not q:
+        raise ValueError("Enter a phone number, patient code, or the patient's name together with their date of birth.")
+
+    # 1) patient code
+    if q.upper().startswith("LK"):
+        code = normalize_patient_code(q)
+        if PATIENT_CODE_RE.match(code):
+            p = db.query(PatientProfile).filter(PatientProfile.patient_code == code).first()
+            return "patient_code", ([p] if p else [])
+        return "patient_code", []
+
+    # 2) phone number (digits only, at least 10 digits)
+    digits = re.sub(r"\D", "", q)
+    only_phone_chars = re.fullmatch(r"[\d\s+\-()./]+", q) is not None
+    if only_phone_chars and len(digits) >= 10:
+        phone_norm = PatientProfile.phone
+        for ch in ("-", " ", "(", ")", "+", ".", "/"):
+            phone_norm = func.replace(phone_norm, ch, "")
+        rows = (db.query(PatientProfile).filter(phone_norm.like(f"%{digits}"))
+                .order_by(PatientProfile.created_at.asc()).limit(10).all())
+        return "phone", rows
+    if only_phone_chars:
+        raise ValueError("Enter the full phone number (at least 10 digits), or search by name + date of birth, or by patient code.")
+
+    # 3) name + date of birth
+    dob_clean = (dob or "").strip()
+    if not dob_clean:
+        raise ValueError("To search by name, also enter the patient's date of birth (YYYY-MM-DD). You can also search by phone number or patient code.")
+    try:
+        dob_val = date.fromisoformat(dob_clean)
+    except ValueError as e:
+        raise ValueError("Date of birth must be in YYYY-MM-DD format.") from e
+    tokens = []
+    for raw in re.split(r"\s+", q.lower()):
+        t = re.sub(r"[^\w.'-]", "", raw)
+        if t:
+            tokens.append(t)
+    if not tokens or len(q) < 2:
+        raise ValueError("Enter the patient's name (at least 2 characters) and date of birth.")
+    full = func.lower(PatientProfile.first_name + " " + PatientProfile.last_name)
+    query_obj = db.query(PatientProfile).filter(PatientProfile.date_of_birth == dob_val)
+    for t in tokens[:4]:
+        query_obj = query_obj.filter(full.like(f"%{t}%"))
+    return "name_dob", query_obj.order_by(PatientProfile.created_at.asc()).limit(10).all()
 
 
 def build_emergency_profile(db: Session, patient: PatientProfile, policy: dict | None = None) -> dict:

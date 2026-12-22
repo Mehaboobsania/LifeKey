@@ -110,6 +110,8 @@ export const api = {
   acceptCaregiver: (id: string) => req(`/caregivers/${id}/accept`, { method: "POST" }),
   // emergency
   emergencyResolve: (token: string) => req(`/emergency/resolve${qs({ token })}`),
+  emergencyLookup: (q: string, dob: string = "") => req(`/emergency/lookup${qs(dob ? { q, dob } : { q })}`),
+  emergencyCardUrl: () => `${API_URL}${API_PREFIX}/emergency/card`,
   emergencyRequestAccess: (body: any) => req("/emergency/request-access", { method: "POST", body: JSON.stringify(body) }),
   emergencyBreakGlass: (body: any) => req("/emergency/break-glass", { method: "POST", body: JSON.stringify(body) }),
   emergencyPinSet: (pin: string) => req("/emergency/pin", { method: "POST", body: JSON.stringify({ pin }) }),
