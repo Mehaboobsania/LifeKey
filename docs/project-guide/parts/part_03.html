@@ -1,0 +1,219 @@
+<!-- ============ 6 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">6</div>
+    <div>
+      <h1>The AI models and engines</h1>
+      <div class="sub">Every "thinking" part of LIFEKEY: what it is, what it runs on, and what happens when it is absent.</div>
+    </div>
+  </div>
+
+  <p class="lead">People often use "AI" as one word for many different jobs. In LIFEKEY there are <b>ten distinct jobs</b>, and they are done by different tools. Three jobs use real pretrained neural networks (OCR, speech recognition, translation). One uses a simple mathematical text fingerprint (embeddings). Several are deliberately hand-written rules because rules are predictable, explainable and safer for medical facts. None of the models were trained by LIFEKEY.</p>
+
+  <div class="tbl-wrap compact">
+    <table class="t">
+      <thead><tr><th style="width:15%">Job</th><th style="width:29%">Engine or model used</th><th style="width:21%">Size &amp; where it runs</th><th style="width:13%">Works offline?</th><th style="width:22%">If it is missing</th></tr></thead>
+      <tbody>
+        <tr><td><b>Read text from digital PDFs</b></td><td><code>pypdf</code> PDF text reader &mdash; no AI model, just a reliable document parser</td><td>Python library, tiny, CPU in the backend</td><td><span class="pill green">Yes</span></td><td>Nothing to degrade; digital PDFs are the most reliable input.</td></tr>
+        <tr><td><b>Read text from photos and scanned PDFs</b></td><td><b>RapidOCR</b> (PP-OCR family ONNX models, bundled in the package) with <b>pypdfium2</b> turning PDF pages into images. Optional alternates: EasyOCR, Tesseract, PaddleOCR</td><td>Models ship inside the RapidOCR package; CPU; a few hundred MB installed</td><td><span class="pill green">Yes</span> after one-time install</td><td>Image-only files are accepted but marked <i>needs review</i>; no text is invented. Digital PDFs still work.</td></tr>
+        <tr><td><b>Recognise the document type</b></td><td>Hand-written rule classifier (prescription, lab report, discharge summary, and so on) with a confidence score</td><td>Plain Python code; always present</td><td><span class="pill green">Yes</span></td><td>Never missing; deliberately explainable.</td></tr>
+        <tr><td><b>Pull out facts</b> (medicines, doses, tests, dates)</td><td>Deterministic pattern extractor. Every fact keeps its original phrase and page as evidence</td><td>Plain Python code; always present</td><td><span class="pill green">Yes</span></td><td>Never missing. Unusual layouts are simply left for the human to add or correct during review.</td></tr>
+        <tr><td><b>Turn speech into text</b></td><td><b>faster-whisper</b> running OpenAI's <b>Whisper "small"</b> model (default; configurable from tiny up to large-v3) via the CTranslate2 engine. Optional cloud: OpenAI, Azure</td><td>About 244 million parameters, roughly 0.5 GB download; CPU, 8-bit integer math</td><td><span class="pill green">Yes</span> after the model is downloaded once</td><td>Audio upload reports speech as unavailable. Typing always works; browser microphone dictation may still work.</td></tr>
+        <tr><td><b>Translate between languages</b></td><td><b>Meta NLLB-200 distilled 600M</b> (<code>facebook/nllb-200-distilled-600M</code>) through PyTorch and Transformers. Optional: Argos Translate, Azure, Google, OpenAI</td><td>About 600 million parameters, roughly 2.4 GB weights; CPU; loaded in the background at startup</td><td><span class="pill green">Yes</span> after the model is downloaded once</td><td>The original text is returned with provider <i>unavailable</i>. Romanised words in Indian languages are flagged uncertain rather than guessed.</td></tr>
+        <tr><td><b>Find relevant passages</b> (semantic search)</td><td>Local text fingerprint: each word is hashed into one of 256 numbered slots and the result is normalised. Combined with keyword matching. Optional: OpenAI embeddings</td><td>256-number vector per text; pure Python; instant</td><td><span class="pill green">Yes</span></td><td>Never missing; degrades to keyword matching alone if needed.</td></tr>
+        <tr><td><b>Answer questions about records</b></td><td>Default: <b>local grounded retrieval</b> &mdash; the reply is assembled from the retrieved sentences, with citations, and no generative model is used. Optional: OpenAI, Anthropic, or a local Ollama-style model</td><td>Default mode has no model file; retrieval looks at the top 6 passages</td><td><span class="pill green">Yes</span></td><td>Never missing; the local mode is the default and is honest about gaps.</td></tr>
+        <tr><td><b>Read answers aloud</b></td><td>The browser's built-in speech synthesis (on the user's device)</td><td>Runs in the browser</td><td><span class="pill amber">Device dependent</span></td><td>Text remains on screen; the listen button simply has no voice.</td></tr>
+        <tr><td><b>Draft a plain-language consultation summary</b></td><td>Template-based generator that turns confirmed turns, translations and structured buckets into readable sentences in the patient's language plus English. No generative model needed</td><td>Plain Python; always present</td><td><span class="pill green">Yes</span></td><td>Never missing; it states honestly when the consultation has no recorded content yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 1 &mdash; The ten "thinking" jobs in LIFEKEY. The core pipeline also uses one more recognition step: the speech-to-text model can be used both for uploaded audio and, through the browser, for live dictation.</p>
+
+  <h2>The three real neural models at a glance</h2>
+  <div class="grid3">
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">RapidOCR (ONNX)</h3>
+      <p><b>Job:</b> read printed text from images and scanned PDF pages.</p>
+      <p><b>What it is:</b> an OCR pipeline built from the PP-OCR family of models: one model finds text boxes in the image, another recognises the characters in each box. The pretrained models are small ONNX files shipped inside the Python package, so nothing needs downloading.</p>
+      <p><b>Strengths:</b> printed forms, reports and prescriptions; fast on a normal CPU; works fully offline.</p>
+      <p><b>Limits:</b> messy handwriting, crumpled or dim photos, unusual fonts and Indic-script accuracy are weaker than cloud OCR. EasyOCR (better for some Indic scripts) is an optional adapter that downloads its models on first use.</p>
+    </div>
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">Whisper "small" via faster-whisper</h3>
+      <p><b>Job:</b> turn recorded or dictated speech into text in the spoken language.</p>
+      <p><b>What it is:</b> OpenAI's open Whisper speech model, re-implemented by the faster-whisper project on the CTranslate2 engine. The default is the "small" size (about 244 million parameters); the tiny, base, medium and large-v3 sizes can be chosen by configuration.</p>
+      <p><b>Strengths:</b> multilingual speech recognition, runs on CPU with 8-bit integer maths, downloads once and then needs no internet.</p>
+      <p><b>Limits:</b> noisy surroundings, overlapping speakers and strong accents reduce accuracy; medical drug names are not guaranteed; the output is a draft the user can correct, not a certified transcript.</p>
+    </div>
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">Meta NLLB-200 distilled 600M</h3>
+      <p><b>Job:</b> translate speech and text between English and Indian languages in consultations.</p>
+      <p><b>What it is:</b> a 600-million-parameter distilled version of Meta's No Language Left Behind model, which covers 200 languages. LIFEKEY uses it with standard FLORES-200 language codes (for example Telugu is <code>tel_Telu</code>).</p>
+      <p><b>Strengths:</b> one model covers all supported languages, works offline once the roughly 2.4 GB weights are cached, and handles native scripts well.</p>
+      <p><b>Limits:</b> it expects real script, not romanised text such as "naaku thala noppi"; general-domain translation can miss medical nuance; every translation is kept separate from the original so a clinician or the patient can judge it.</p>
+    </div>
+  </div>
+
+  <h2>What is deliberately <i>not</i> an AI model</h2>
+  <div class="grid2">
+    <div class="card white">
+      <h3>Document classification and extraction</h3>
+      <p>Patterns and keyword rules pull out medicines, dosages, lab rows, dates, doctors and hospitals. This is less flexible than a large language model on unusual documents, but it is <b>transparent and repeatable</b>: every extracted value can point to the exact phrase that produced it. That traceability is exactly what a medical memory needs.</p>
+    </div>
+    <div class="card white">
+      <h3>The integrity engine</h3>
+      <p>Normalisation of units and drug names, duplicate detection, dose and date comparison, and conflict creation are all deterministic rules. If a rule is wrong, the original sources are still shown side by side and the patient decides; nothing is rewritten silently.</p>
+    </div>
+    <div class="card white">
+      <h3>The "not documented" behaviour</h3>
+      <p>The assistant's honesty is not a lucky property of a model; it is engineered. The retrieval step knows exactly which passages exist, and the answer builder has an explicit path that says "not documented in your records" and explains that this is different from "does not exist".</p>
+    </div>
+    <div class="card white">
+      <h3>The Q&amp;A fallback</h3>
+      <p>If the <code>AI_PROVIDER</code> is switched to a real cloud or local language model, that model must answer from the same retrieved evidence and the same "no diagnosis, no prescribing" instructions. If no key is present, LIFEKEY does not pretend a model is running &mdash; it reports the actual provider in its capability report.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b class="tag">Where to see this for yourself</b>
+    <p style="margin-bottom:0">Open <b>Settings</b> in the app, or call <code>GET /api/v1/system/capabilities</code>. Every subsystem reports one of four honest states: <span class="pill green">real_local</span> (genuinely working offline), <span class="pill">configured</span> (external provider with credentials), <span class="pill amber">demo</span> (clearly labelled synthetic implementation), or <span class="pill rose">unavailable</span> (not installed, with a suggestion for how to install it). The report never contains secret keys and can be read without logging in.</p>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">7</div>
+    <div>
+      <h1>The data: demo dataset and runtime data</h1>
+      <div class="sub">What is inside the synthetic seed, how it was made, and what the application stores when people use it.</div>
+    </div>
+  </div>
+
+  <p class="lead">LIFEKEY has <b>no training dataset</b>. The word "dataset" applies to two different things here: the <b>synthetic demo seed</b> that fills a fresh database so the app can be explored immediately, and the <b>runtime data</b> that the app itself stores as a person uploads records and uses the features. Both are described below.</p>
+
+  <h2>7.1 The synthetic demo seed</h2>
+  <p>The seed is a Python module (<code>backend/app/services/seed.py</code>) that runs once on an empty database. Every value is invented. It is idempotent, meaning that running it again on a database that already has users does nothing. It creates the following:</p>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Part of the seed</th><th>Exactly what is created</th></tr></thead>
+      <tbody>
+        <tr><td><b>Six demo accounts</b></td><td>Admin, patient, doctor, family member, caregiver and emergency responder, all with the password <code>LifekeyDemo123!</code>, plus a verified doctor profile (license <code>SYNTH-DOC-0001</code>, General Medicine, Synthetic City Hospital).</td></tr>
+        <tr><td><b>One fictional patient</b></td><td><b>Ananya Sharma</b>, born 12 April 1985, blood group O+, phone +91-9000000000, lives in Hyderabad, India. Emergency contact: her brother Rohan Sharma. Preferred language English. Her patient code is generated at seed time (in the current demo data it is <code>LK-6C321B9E60</code>).</td></tr>
+        <tr><td><b>Emergency settings</b></td><td>A fresh random QR identity, and an emergency PIN <b>4826</b> (stored only as a bcrypt hash and never shown back). The PIN exists so anyone can try the no-account emergency flow on a local demo.</td></tr>
+        <tr><td><b>Allergy</b></td><td>Penicillin &rarr; rash, moderate severity, marked provider-verified.</td></tr>
+        <tr><td><b>Conditions</b></td><td>Hypertension (since 1 January 2018) and Type 2 diabetes (since 1 June 2020), both provider-verified.</td></tr>
+        <tr><td><b>Medicines</b></td><td>Metformin 500 mg, twice daily, oral, started 15 June 2020; Amlodipine 5 mg, once daily, oral, started 1 February 2018.</td></tr>
+        <tr><td><b>Timeline events</b></td><td>Routine check-up (15 Jan 2024), laparoscopic appendectomy (20 May 2010), hospitalisation for a hypertensive episode (3 Nov 2019), diabetes follow-up (10 Jun 2024), an HbA1c lab event (10 Jun 2024), and a <b>patient-reported</b> mild headache (1 Sep 2024) &mdash; deliberately labelled differently from clinician records.</td></tr>
+        <tr><td><b>Lab history and a conflict</b></td><td>Two HbA1c results: 6.2&nbsp;% on 1 June 2023 and 5.9&nbsp;% on 10 June 2024 at Synthetic Pathology Lab. To demonstrate the conflict queue, a second, conflicting value of 6.1&nbsp;% for 10 June 2024 is seeded as an open, high-severity conflict. Both sides are kept.</td></tr>
+        <tr><td><b>Three synthetic documents</b></td><td>Real PDFs generated on the fly with the reportlab library, each headed "SYNTHETIC ... (DEMO - NOT REAL)": a prescription with two medicines and a penicillin allergy, a lab report with HbA1c, fasting glucose, haemoglobin and creatinine, and a 2019 discharge summary. Each PDF is stored and then run through the <b>real</b> upload pipeline (reading, classification, extraction, provenance), so the demo exercises the genuine code path.</td></tr>
+        <tr><td><b>Consents and relationships</b></td><td>The doctor gets all scopes ("*"); the family member gets timeline, medications, appointments and allergies; the caregiver gets medications and appointments only. Matching family and caregiver relationships are active.</td></tr>
+        <tr><td><b>Locations</b></td><td>Synthetic City Hospital and Synthetic Pathology Lab, both in Hyderabad, linked to the events and lab results.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 2 &mdash; Everything the synthetic seed creates in a fresh database. No real person, hospital, doctor or lab is represented.</p>
+
+  <div class="callout warn">
+    <b class="tag">How the synthetic documents were "written"</b>
+    <p style="margin-bottom:0">The three demo PDFs are not scanned paper. A small piece of code draws fixed, plainly labelled lines onto a blank A4 page using reportlab. Because they contain a real text layer, the PDF reader can extract their words exactly. Photos and scanned PDFs, by contrast, go through the OCR engine. Both routes end in the same review screen.</p>
+  </div>
+
+  <h2>7.2 Data created while using the application</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:23%">Kind of data</th><th style="width:30%">Where it lives</th><th>Examples</th></tr></thead>
+      <tbody>
+        <tr><td><b>Accounts and profiles</b></td><td>Database tables: users, roles, patient and doctor profiles, identities</td><td>Email, hashed password, role, language, date of birth, blood group, emergency contact, hashed emergency PIN.</td></tr>
+        <tr><td><b>Uploaded documents</b></td><td>Original file in secure file storage; details in the documents table</td><td>The original PDF or image, SHA-256 fingerprint, type, size, OCR text, page count, verification status. Optionally encrypted at rest with a key you supply.</td></tr>
+        <tr><td><b>Extracted facts and provenance</b></td><td>Database: extracted facts, provenance, timeline events, conditions, allergies, medicines, prescriptions, lab tests, lab results, episodes, appointments</td><td>"Metformin 500 mg", the source sentence, the page number, the extraction confidence, and whether a human confirmed, corrected or rejected it.</td></tr>
+        <tr><td><b>Integrity findings</b></td><td>Database: conflicts and conflict resolutions</td><td>Both conflicting values with snapshots, severity, status, the chosen resolution and who made it.</td></tr>
+        <tr><td><b>Consent and sharing</b></td><td>Database: consent records, permissions, access tokens, family and caregiver relationships</td><td>Scope, purpose, expiry, revocation time, sharing links with a maximum number of uses.</td></tr>
+        <tr><td><b>Emergency activity</b></td><td>Database: emergency access sessions, QR identities, audit events</td><td>Who asked, in what role, the reason, how access was proved (account or PIN), when the session started and expired, when it was revoked.</td></tr>
+        <tr><td><b>Conversations and consultations</b></td><td>Database: AI conversations and messages, consultations, transcripts, translations, summaries, context briefs</td><td>Questions and cited answers, correction notes, original-language turns, separate translations, draft and confirmed plain-language summaries.</td></tr>
+        <tr><td><b>Oversight</b></td><td>Database: audit events and notifications; files in the storage outbox and logs folders</td><td>Every sensitive action, access receipts, in-app alerts, and emails written to a local outbox when SMTP is not configured.</td></tr>
+        <tr><td><b>Encrypted originals and exports</b></td><td>Generated on demand from the database and files</td><td>JSON, CSV, FHIR-style bundle, PDF summary, emergency card PDF, context brief PDF.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>7.3 Languages supported</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Backend language registry &mdash; 13 languages</h3>
+      <p>English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia and Assamese. The NLLB-200 translation engine covers all of these and many more through FLORES-200 codes.</p>
+      <h3>The interface &mdash; 8 languages</h3>
+      <p>The website's own labels can be switched between English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam and Bengali. The priority set for Indian users is Telugu, Hindi, Urdu, English, Tamil, Kannada, Malayalam and Bengali.</p>
+    </div>
+    <div class="card">
+      <h3>What "romanised" means here</h3>
+      <p>People often type Indian languages in English letters, for example "naaku thala noppi" (Telugu for "I have a headache"). The offline neural translator expects native script, so LIFEKEY detects romanised input and marks the result <b>uncertain</b> with a low confidence and a short explanation, instead of silently producing a wrong translation. A simple demo glossary exists only in explicit simulation mode, and is clearly labelled as not a translation engine.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">8</div>
+    <div>
+      <h1>Training: the honest answer</h1>
+      <div class="sub">What was trained (nothing by LIFEKEY), what the third-party models learned from, and how the app still gets to know a patient.</div>
+    </div>
+  </div>
+
+  <div class="quote">
+    <b>LIFEKEY does not train, fine-tune or retrain any AI model.</b> There is no training script, no training dataset of patient records, and no background learning from user data. Every neural model used is a pretrained third-party model used exactly as released. The "intelligence" about a patient comes from the patient's own structured records being retrieved at question time &mdash; an open-book approach called retrieval-augmented generation.
+  </div>
+
+  <h2>8.1 What each engine learned from, and who trained it</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:20%">Engine</th><th style="width:18%">Built by</th><th style="width:40%">What it was pretrained on (general description)</th><th style="width:22%">Did LIFEKEY train or tune it?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Whisper "small"</b><br><span class="small">via faster-whisper</span></td><td>OpenAI (model); SYSTRAN / CTranslate2 community (optimised runtime)</td><td>Large collections of audio paired with transcripts gathered from many languages and domains. OpenAI's Whisper paper describes roughly 680,000 hours of weakly supervised multilingual audio and text. LIFEKEY uses the "small" checkpoint unchanged.</td><td><b>No.</b> Downloaded pretrained; inference only.</td></tr>
+        <tr><td><b>NLLB-200 distilled 600M</b></td><td>Meta AI</td><td>Large multilingual parallel text collections (the same sentence in many languages) and mined multilingual data, covering low-resource languages too. Its quality is commonly evaluated with the FLORES-200 benchmark. LIFEKEY uses the distilled 600-million-parameter checkpoint unchanged.</td><td><b>No.</b> Downloaded pretrained; inference only.</td></tr>
+        <tr><td><b>RapidOCR ONNX models</b></td><td>Baidu's PP-OCR family (model architecture and weights); RapidOCR project (packaging and pipeline); ONNX Runtime (execution)</td><td>Large sets of document images annotated with text boxes and their characters. The detection and recognition models are bundled inside the pip package.</td><td><b>No.</b> Used as shipped.</td></tr>
+        <tr><td><b>Local text embeddings</b></td><td>Written for LIFEKEY</td><td>Nothing &mdash; this is not machine learning. It is a fixed hashing formula: each word is passed through MD5, mapped to one of 256 slots, counted, and the vector is scaled to unit length.</td><td><b>No training possible or needed.</b></td></tr>
+        <tr><td><b>Classifier, extractor, integrity rules, plain-language summary</b></td><td>Written for LIFEKEY</td><td>Human-designed rules and patterns. Improvements would come from programmers editing rules and tests, not from feeding the app data.</td><td><b>No training.</b> Directly programmed.</td></tr>
+        <tr><td><b>Optional cloud LLMs</b><br><span class="small">OpenAI, Anthropic, Ollama-style</span></td><td>Third-party providers</td><td>Whatever those providers trained their own models on; LIFEKEY sends only the retrieved evidence for the current question when a key is configured and the feature is used.</td><td><b>No.</b> Accessed only if you configure keys.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 3 &mdash; Provenance of every "intelligent" component. No user data was used to train or fine-tune anything in this project.</p>
+
+  <h2>8.2 "Open-book exam" versus "studying"</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Training (studying for an exam)</h3>
+      <p>The model's internal numbers are adjusted by showing it thousands of examples. It is slow, expensive, needs a carefully governed dataset, and can bake mistakes in permanently. LIFEKEY does none of this.</p>
+    </div>
+    <div class="card">
+      <h3>Retrieval-augmented answers (open-book exam)</h3>
+      <p>For every question, LIFEKEY finds the most relevant lines in the patient's own records, hands those lines to the answer builder, and requires citations. If the lines are not there, the answer is "not documented". Fixing a record immediately improves future answers, with no retraining.</p>
+    </div>
+  </div>
+
+  <h2>8.3 How the system "learns" about a patient without training</h2>
+  <p>The better word is <b>accumulating memory</b>. Each loop below is stored in the database and makes future answers more accurate for that one patient, while every step stays reviewable:</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>More documents</b>Each upload adds original files, extracted facts and timeline events, widening what retrieval can find.</div>
+    <div class="step"><span class="n">2</span><b>Human corrections</b>The patient confirms, edits or rejects extracted facts. Verified status changes what counts as trusted memory; the original phrase is still kept.</div>
+    <div class="step"><span class="n">3</span><b>Conflict resolutions</b>When two sources disagree, the patient's decision is recorded with a reason and the losing value is preserved rather than deleted.</div>
+    <div class="step"><span class="n">4</span><b>Fresh fingerprints</b>Each time a question is asked, the searchable text is turned into the 256-number fingerprint again, so corrected or newly added records are immediately searchable.</div>
+    <div class="step"><span class="n">5</span><b>Feedback notes</b>A user can attach a correction note to an AI answer. It is stored with the message and audited, and it never silently rewrites a medical record.</div>
+    <div class="step"><span class="n">6</span><b>Conversations</b>Past questions and cited answers are saved for the user so they can revisit them. They do not change the underlying model.</div>
+    <div class="step"><span class="n">7</span><b>Consultation memory</b>Plain-language consultation summaries are only added to medical memory after the patient confirms them, and the act of confirmation is recorded.</div>
+    <div class="step"><span class="n">8</span><b>Language experience</b>The patient's preferred language and every turn's original text plus separate translation influence how summaries are drafted, again without changing any model weights.</div>
+  </div>
+
+  <h2>8.4 What real training would require, if it were ever attempted</h2>
+  <div class="callout warn">
+    <b class="tag">Not done today &mdash; only a checklist for the future</b>
+    <p>If LIFEKEY ever wanted a model trained on medical records or user corrections, it would need all of the following before a single training run: explicit informed consent for that specific use; strong de-identification; ethics and governance approval; a representative, well-labelled dataset; a held-out evaluation set with clinical review; bias and fairness testing across languages and communities; a data-protection impact assessment; and legal and regulatory review. None of these exist in the project today, and that is intentional.</p>
+  </div>
+</section>

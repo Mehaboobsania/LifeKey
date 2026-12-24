@@ -1,0 +1,131 @@
+<!-- ============ 10 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">10</div>
+    <div>
+      <h1>Features explained simply</h1>
+      <div class="sub">Every feature: what it is for, how it works under the hood, and its honest limits. Part one covers accounts through consultations.</div>
+    </div>
+  </div>
+
+  <p class="lead">This chapter goes feature by feature. Each one follows the same shape: a plain description, the important mechanics, and what to be realistic about. Think of it as the user manual and the engineer's tour rolled into one.</p>
+
+  <h2>10.1 Accounts, login and access rules</h2>
+  <p>People sign in with an email and password. Passwords are never stored, only a slow one-way bcrypt hash (cost 12). A successful login returns two things: a short-lived <b>access token</b> (a signed pass, valid for 12 hours by default) that accompanies each request, and a longer-lived <b>refresh token</b> (7 days) that can obtain a new access token. Refresh tokens are stored only as hashes, replace themselves on each use, and are cancelled on logout. A forgotten password can be reset through a single-use, hashed, expiring link; the reset response is deliberately the same whether or not the email exists, so the page cannot be used to discover accounts. Reset emails go through a real mail server if configured, or are written into a local <code>storage/outbox</code> folder for inspection during a demo.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>What is enforced</h3>
+      <ul>
+        <li>Public sign-up accepts patient, family member and caregiver accounts as <b>active</b>. Doctor and emergency professional sign-ups are created <b>inactive</b> and wait for an administrator to verify them.</li>
+        <li>Nobody can self-register as administrator; the first administrator is created from the command line on the server.</li>
+        <li>Every protected request passes through the role checks and patient-access checks in <code>rbac.py</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What to be realistic about</h3>
+      <ul>
+        <li>The browser keeps the access token in local storage, and the current interface does not silently renew it in the background; when it expires, the user logs in again.</li>
+        <li>There is no multi-factor login or single sign-on yet, and no email verification step before first login.</li>
+        <li>Rate limiting (120 requests per minute overall, tighter for emergency requests) lives in memory by default; running several servers needs Redis.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.2 Patient profile, identity and QR code</h2>
+  <p>The patient's profile holds the basics an emergency responder or a doctor would need first: name, date of birth, gender, blood group, contact details and an emergency contact. Every patient gets a short human-friendly <b>patient code</b> in the form <code>LK-</code> followed by ten hexadecimal characters (for example <code>LK-6C321B9E60</code>), and an internal <b>identity code</b> marked <code>-SYNTH</code> in the demo. If the patient changes their blood group, the new value is marked unverified until they confirm it, so a correction is never mistaken for a verified clinical fact.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The QR code &mdash; what is actually inside</h3>
+      <p>The QR is a random 32-byte token wrapped into a link to <code>/emergency?token=...</code>. That is all it contains &mdash; no name, no diagnosis, no PIN, no medical data. Anyone scanning it is simply taken to the public emergency gate, where they must still give a reason and either sign in with a professional account or prove they know the patient's emergency PIN. The QR can be regenerated at any time, which immediately invalidates the previous token, or revoked entirely.</p>
+    </div>
+    <div class="card">
+      <h3>The Identity &amp; QR screen</h3>
+      <p>On the patient's <b>Identity &amp; QR</b> page the QR is drawn as a real image by the browser, next to the patient code and a short identity code. The patient can copy the emergency link, copy the patient code, and download the QR as a PNG image to save, print or keep in a phone's photo locker. The separate <b>Emergency</b> settings page shows a second, smaller copy of the QR together with the PIN and card controls.</p>
+    </div>
+  </div>
+
+  <h2>10.3 Documents and Smart Scan</h2>
+  <p>This is the entry point for medical memory. A patient uploads a PDF, JPG or PNG (25 MB by default) and presses Smart Scan. The file is accepted only if its extension, declared type and the first bytes of its content all agree and fit the allowed types and size. The original is stored under a random filename with a SHA-256 fingerprint, optionally encrypted at rest with a key you supply, and kept untouched so the patient can always download the exact paper they uploaded.</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Text-based PDF</b>Embedded text is read directly by pypdf. Most hospital-generated PDFs take this fast, exact route.</div>
+    <div class="step"><span class="n">2</span><b>Scanned PDF</b>Pages are turned into images by pypdfium2, then handed to RapidOCR (or another installed OCR engine).</div>
+    <div class="step"><span class="n">3</span><b>Photo or image</b>The image goes straight to RapidOCR. If no engine is installed or nothing legible is found, the document is marked needs review with an explanation.</div>
+    <div class="step"><span class="n">4</span><b>Classification &amp; extraction</b>The rule classifier labels the document type and the extractor lists candidate facts, each tied to its original phrase and page.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>What the patient sees and controls</h3>
+      <ul>
+        <li>A document list with processing status and verification status.</li>
+        <li>A review screen where each extracted fact (medicine, dose, test result, date, doctor, hospital, allergy, condition) can be <b>confirmed, corrected or rejected</b>.</li>
+        <li>Duplicate warnings when the same content has been uploaded before.</li>
+        <li>Buttons to download the original, reprocess the document, or delete it.</li>
+        <li>Raw technical details hidden in a collapsed panel for developers.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Honest limits</h3>
+      <ul>
+        <li>Extraction is pattern-based, so very unusual layouts, handwritten prescriptions and regional-language documents will leave more work for manual review.</li>
+        <li>OCR on dim, skewed or crumpled photos is imperfect; handwriting is a known weakness.</li>
+        <li>Supported uploads are text PDFs, JPG and PNG. There is no DICOM scan support and no analysis of medical images.</li>
+        <li>A document's facts are only trusted once a human confirms them; even then, the status records who verified them.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.4 Longitudinal memory and the knowledge graph</h2>
+  <p>Verified facts do not just sit in a list; they are organised the way a life unfolds over time. <b>Timeline events</b> record consultations, surgeries, hospital stays, lab tests and patient-reported symptoms, each with a date, provider, hospital, source and verification label. Alongside the timeline, typed tables hold conditions, allergies, medicines, prescriptions, lab tests, individual lab results, episodes and appointments. A <b>knowledge graph</b> table adds typed links between records (for example, linking a lab result to the consultation that ordered it or a medicine to the condition it treats), and every edge carries its evidence, confidence, whether it was inferred by software, and its verification status.</p>
+  <div class="callout warn">
+    <b class="tag">Deliberate restraint</b>
+    <p style="margin-bottom:0">LIFEKEY does not guess that a medicine is still being taken just because it was re-prescribed, and it keeps patient-reported items visibly separate from clinician records. Its "safety summary" lists documented conflicts and warnings; it is <b>not</b> a drug-interaction checker or a clinical decision tool.</p>
+  </div>
+  <p><b>Memory insights</b> built on top of this: documented changes between two dates (deltas), a side-by-side diff, a life map grouped by place and time, a "memory steward" view of what is well evidenced versus weak, the completeness index, lab history for one test across dates, grouping by location or hospital, appointment preparation packs, care tasks and reminders. A few of these (care tasks, reminders) are available through the API and have limited or no dedicated screen.</p>
+
+  <h2>10.5 The integrity engine, provenance and conflict resolution</h2>
+  <p>Medical records often disagree with themselves: a lab number is re-entered with a different decimal, a dose changes without explanation, or one report uses a different unit. The <b>integrity engine</b> is a set of deterministic checks that runs after extraction and whenever records change. It normalises units and drug names, looks for duplicates, and detects unit mismatches, medication-name inconsistencies, dosage variance, date inconsistencies, and missing, unreadable or uncertain values.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Conflicts are shown, not settled silently</h3>
+      <p>When two sources disagree, LIFEKEY creates a <b>conflict card</b> holding both snapshots, both sources, dates, confidence levels and a severity. The patient can open both sources, then resolve the conflict by choosing a value and adding a reason. The resolution is stored with its resolver and timestamp, and the losing value is preserved in the original evidence &mdash; nothing is overwritten or deleted.</p>
+    </div>
+    <div class="card">
+      <h3>Provenance is the paper trail</h3>
+      <p>Every fact and event records where it came from (document, import source, patient report or clinician), which date it refers to, who supplied it, how confident the extraction was, the exact evidence wording and page, and who verified it. The demo seed includes one open high-severity conflict (HbA1c 5.9&nbsp;% versus 6.1&nbsp;% for the same day) so the queue can be explored immediately.</p>
+    </div>
+  </div>
+
+  <h2>10.6 Ask AI &mdash; grounded question answering</h2>
+  <p>The assistant answers questions about a person's own medical memory. Before it says anything, it builds a private, patient-scoped pile of that person's records: allergies, conditions, medicines, prescriptions, lab results, timeline events, document text and confirmed consultation summaries. It then finds the most relevant passages using two signals at once &mdash; shared keywords and the 256-number text fingerprint &mdash; and keeps the top six by default. In the default local mode, the reply is assembled from those passages with citations such as the document title and page. If a generative model is configured instead, it receives the same passages and must stay grounded in them.</p>
+  <div class="grid3">
+    <div class="card"><h3>Honest gaps</h3><p>When nothing relevant is found, the reply says the information is <b>not documented</b> in the records, and explains that this is different from it not existing. It never diagnoses disease or prescribes treatment, and every answer carries a medical-advice disclaimer.</p></div>
+    <div class="card"><h3>Privacy by scoping</h3><p>A patient's assistant searches only their own records. A doctor using AI features is limited to patients with active consent and to the records that consent covers. Tests confirm one patient's AI cannot reach another patient's data.</p></div>
+    <div class="card"><h3>Feedback and history</h3><p>Questions, answers and citations are saved per user. A user can attach a correction note to an answer; it is stored with the message and audited, but it does not silently modify the source record.</p></div>
+  </div>
+  <p class="small" style="margin-bottom:3mm"><b>Status currently configured:</b> <code>AI_PROVIDER=local</code>, so the assistant runs in local grounded retrieval mode. The "AI status" endpoint and the Settings screen show this honestly, and say that setting OpenAI, Anthropic or a local Ollama-style server switches to generative drafting over the same evidence.</p>
+
+  <h2>10.7 Multilingual consultation assistant and Memory Mode</h2>
+  <p>A consultation is a shared session between a patient and a doctor, with both languages visible side by side. Both sides must consent before it can begin. Each spoken or typed turn is stored as an <b>original</b> (speaker, language, exact words) and, separately, as a <b>translation</b> (target language, translated text, engine used, confidence, and an "uncertain" flag where appropriate). The original is never replaced by a translation.</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Input</b>The user types in a native script, dictates through the browser's microphone, or uploads an audio clip. Uploaded audio is transcribed on the server and, by default, not kept.</div>
+    <div class="step"><span class="n">2</span><b>Transcribe</b>With the local AI extras installed, faster-whisper (Whisper small) converts speech to text offline. This requires consent and reports honestly if no speech engine is available.</div>
+    <div class="step"><span class="n">3</span><b>Translate</b>NLLB-200 translates between 13 registered languages. Romanised text is flagged uncertain with an explanation; if no engine is available, the original is returned unchanged with provider "unavailable".</div>
+    <div class="step"><span class="n">4</span><b>Live session</b>A WebSocket carries turns in real time for the consultation room; a human-interpreter fallback message is shown where machine translation is unreliable.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Memory Mode &mdash; from conversation to memory, with consent</h3>
+      <p>The doctor presses <b>Generate draft summary</b>. LIFEKEY builds a structured draft (symptoms, history, findings, plan and so on) and turns it into a readable <b>plain-language summary</b> in the patient's consultation language, plus an English version. A correction note can be added. The patient sees the readable summary first; raw structured data stays under "Technical details (for developers)".</p>
+      <p style="margin-bottom:0"><b>Nothing enters medical memory until the patient confirms.</b> On confirmation, a summary event is written into the timeline and the confirmation is recorded. If there were no turns yet, the draft honestly says the consultation has no recorded content.</p>
+    </div>
+    <div class="card">
+      <h3>What to be realistic about</h3>
+      <ul>
+        <li>Machine translation of medical conversations is assistive only and is never a replacement for a qualified human interpreter.</li>
+        <li>Speech recognition accuracy drops in noisy rooms and with strong accents; the transcript is editable.</li>
+        <li>Consultation summaries are template-built from recorded turns in this build; they are clear and predictable, not creative prose.</li>
+        <li>Reading answers aloud uses the device's own speech voices, so voice availability varies by browser and operating system.</li>
+      </ul>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,152 @@
+<!-- ============ 4 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">4</div>
+    <div>
+      <h1>How the system is put together</h1>
+      <div class="sub">The architecture in plain words, one diagram, and the technology behind each layer.</div>
+    </div>
+  </div>
+
+  <p class="lead">The easiest way to understand LIFEKEY's architecture is a <b>clinic reception desk</b>. The <i>front desk</i> (the website in your browser) only shows things and takes requests. The <i>staff behind the counter</i> (the server) decide whether you are allowed to do something, fetch the right papers, consult specialists and write everything in the register. The <i>records room</i> (database and file storage) remembers everything safely. Nobody is allowed to walk straight into the records room.</p>
+
+  <div class="arch">
+    <div class="arch-label">Layer 1 &mdash; What the person sees (runs in the browser)</div>
+    <div class="arch-box client"><b>Next.js 14 web app &middot; React 18 &middot; TypeScript &middot; Tailwind CSS</b>
+      39 screens for patients, doctors, family, caregivers, emergency responders and administrators. Holds the visual layout, eight-language interface text, accessibility controls, and the QR code image generator. Never trusted for security decisions.</div>
+    <div class="arch-arrow">&#9660;&nbsp; HTTPS &middot; REST requests with a signed login token (JWT) &middot; one live WebSocket for consultations &nbsp;&#9660;</div>
+    <div class="arch-label">Layer 2 &mdash; The gatekeeper and coordinator</div>
+    <div class="arch-box api"><b>FastAPI server &middot; Python 3.11 &middot; 21 API modules (148 REST endpoints + 1 WebSocket)</b>
+      Checks who is calling, which role they hold, whether the patient consented or an emergency session is active, validates every input, attaches security headers, limits request rates, records audit events, and returns a safe error instead of leaking internals.</div>
+    <div class="arch-cols c4">
+      <div class="arch-box svc"><b>Domain services</b>Auth and tokens, documents, integrity engine, provenance, memory, consent, consultation, emergency access, briefs, completeness, export, notifications, capabilities, seed.</div>
+      <div class="arch-box svc"><b>AI &amp; language engines</b>Document reading (OCR), classification and extraction, speech-to-text, translation, embeddings, retrieval-augmented answering, optional cloud LLMs.</div>
+      <div class="arch-box svc"><b>Integrations</b>ABDM sandbox mock, FHIR-style export, demo lab provider, email import, mailer (SMTP or local outbox). All use adapter seams for real providers later.</div>
+      <div class="arch-box svc"><b>Shared core</b>Settings, database sessions, hashing and tokens, role checks, audit writer, rate limiter.</div>
+    </div>
+    <div class="arch-arrow">&#9660;&nbsp; SQLAlchemy 2.0 data access &middot; local file helpers &nbsp;&#9660;</div>
+    <div class="arch-cols c4">
+      <div class="arch-box data"><b>Relational database</b>SQLite file by default; PostgreSQL 16 in Docker/production. 42 tables, 8 versioned migrations.</div>
+      <div class="arch-box data"><b>Secure file storage</b>Original uploads, generated documents and exports with random names, hash fingerprints and optional encryption at rest.</div>
+      <div class="arch-box data"><b>Local model cache</b>Downloaded once, then reusable offline: RapidOCR models, Whisper small, NLLB-200 distilled.</div>
+      <div class="arch-box opt"><b>Optional extras</b>Redis for shared rate limiting, background jobs, S3-compatible storage adapter, cloud AI/speech/translation keys.</div>
+    </div>
+  </div>
+  <p class="caption">Figure 1 &mdash; LIFEKEY's layered architecture. Each layer only talks to its neighbour: screens call the API, the API calls services and engines, and services are the only code that touches the database and files.</p>
+
+  <h2>What happens when a patient asks the AI assistant a question</h2>
+  <p>One click passes through the whole architecture. This is the clearest way to see how the pieces cooperate:</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>The screen sends the question</b>The chat page sends the question and the conversation history to the server, with the patient's signed login token attached.</div>
+    <div class="step"><span class="n">2</span><b>The gatekeeper checks identity</b>The server verifies the token, finds the user and role, and confirms the account is active.</div>
+    <div class="step"><span class="n">3</span><b>Access rules are applied</b>Only records the caller is allowed to see are gathered: for a patient, their own records; for a doctor, only records covered by an active consent.</div>
+    <div class="step"><span class="n">4</span><b>Relevant evidence is retrieved</b>The question is matched against the allowed records using keyword overlap and vector similarity. The top few passages become the evidence pack.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">5</span><b>An answer is built from evidence</b>In the default local mode, the answer is assembled directly from the retrieved sentences, with citations. If an external language model is configured, it receives the same evidence and must cite it.</div>
+    <div class="step"><span class="n">6</span><b>Honesty checks</b>If the records do not contain an answer, the reply says "not documented in your records" instead of guessing. It never gives a diagnosis or prescribes treatment.</div>
+    <div class="step"><span class="n">7</span><b>It is saved and logged</b>The conversation and answer are stored for the user, and an audit event records the activity.</div>
+    <div class="step"><span class="n">8</span><b>The screen shows the reply</b>The answer appears with its source labels. The user can attach a correction note, which is stored and audited but never silently edits the medical record.</div>
+  </div>
+
+  <h2>The technology stack</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:17%">Layer</th><th style="width:43%">Technologies used</th><th style="width:40%">Why this choice</th></tr></thead>
+      <tbody>
+        <tr><td><b>Frontend</b></td><td>Next.js 14.2 (App Router), React 18.3, TypeScript 5.7, Tailwind CSS 3.4, <code>qrcode</code> library; browser Web Speech API and speech synthesis</td><td>Fast, accessible, responsive screens with no heavy UI framework; QR code images are generated directly in the browser.</td></tr>
+        <tr><td><b>Backend</b></td><td>Python 3.11, FastAPI 0.115, Uvicorn, Pydantic v2 and pydantic-settings</td><td>Clear typed request validation, automatic API documentation, easy WebSocket support, strong ecosystem for AI and PDF work.</td></tr>
+        <tr><td><b>Database</b></td><td>SQLAlchemy 2.0 with Alembic migrations; SQLite by default, PostgreSQL 16 (psycopg 3) via Docker</td><td>Zero-setup local demo in a single file, with a smooth path to a production-grade database.</td></tr>
+        <tr><td><b>Security</b></td><td>PyJWT (HS256), bcrypt (cost 12), <code>cryptography</code> Fernet encryption, <code>itsdangerous</code>, <code>email-validator</code></td><td>Industry-standard password hashing, signed login tokens, optional encryption of files at rest.</td></tr>
+        <tr><td><b>Documents</b></td><td><code>pypdf</code> 5.9 (embedded PDF text), Pillow, <code>reportlab</code> (PDF generation: emergency cards, briefs, exports, demo documents), <code>python-multipart</code></td><td>Reliable reading and writing of PDFs and images with minimal dependencies.</td></tr>
+        <tr><td><b>Real local AI</b><br><span class="pill green">installed on demo machine</span></td><td><code>rapidocr-onnxruntime</code> + <code>pypdfium2</code> for OCR and PDF page images; <code>faster-whisper</code> (Whisper small, CPU, int8) for speech; <code>torch</code>, <code>transformers</code>, <code>sentencepiece</code>, <code>accelerate</code> for NLLB-200 translation</td><td>Genuine recognition, transcription and translation without sending data to a cloud service; after a one-time download, they run offline.</td></tr>
+        <tr><td><b>Optional cloud AI</b></td><td>OpenAI or Anthropic language models; local Ollama-compatible model; Azure Speech; OpenAI / Azure / Google translation; OpenAI embeddings</td><td>Used only when keys are explicitly configured. Never required for the demo.</td></tr>
+        <tr><td><b>Infrastructure</b></td><td>Docker, Docker Compose (dev and production overlay), Caddy for automatic HTTPS, Redis 7 (optional), Celery-compatible job settings, S3 adapter seam</td><td>One-command local run; a production path that removes synthetic seeding, protects the database and terminates TLS.</td></tr>
+        <tr><td><b>Quality</b></td><td>pytest 8 with pytest-asyncio and FastAPI TestClient; TypeScript compiler and production build for the frontend</td><td>101 backend tests plus static type checks and a real production build.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Five rules the architecture follows</h2>
+  <div class="grid2">
+    <div class="card"><h3>1. The server is the guard</h3><p>Every protected action re-checks role, ownership, consent scope and expiry on the server. Hiding a button is only a convenience; it is never the protection.</p></div>
+    <div class="card"><h3>2. Nothing is silently verified</h3><p>Machine-extracted facts wait for human confirmation. Conflicts are never auto-overwritten. The original document and original wording are always preserved.</p></div>
+    <div class="card"><h3>3. Fallbacks tell the truth</h3><p>No OCR &rarr; no invented text. No language model &rarr; grounded retrieval. No translator &rarr; the original text plus an "unavailable" status. ABDM is always marked demo.</p></div>
+    <div class="card"><h3>4. Evidence is append-only</h3><p>Audit events, provenance rows and conflict resolutions record who did what and when. Later changes add a new record instead of erasing history.</p></div>
+    <div class="card"><h3>5. Slow work must not corrupt data</h3><p>Heavy model work runs before database writes, SQLite waits patiently for locks, and model warm-up happens in the background at startup, so requests do not fail under load.</p></div>
+    <div class="card"><h3>Bonus: errors are safe</h3><p>Unexpected errors are logged on the server; the browser receives a generic, friendly message with correct security headers, never a private stack trace.</p></div>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">5</div>
+    <div>
+      <h1>Map of the project folders</h1>
+      <div class="sub">A tour of the repository so you know where everything lives.</div>
+    </div>
+  </div>
+
+  <p class="lead">The project is split into two applications that talk over HTTP: <code>frontend</code> (what you see) and <code>backend</code> (what does the work). Everything else is supporting material: database migrations, tests, scripts, documentation, deployment files and generated storage.</p>
+
+  <div class="grid2" style="grid-template-columns: 1.18fr .82fr; align-items:start">
+    <div class="card" style="background:#241b5e; border-color:#241b5e; color:#dcd6fb; font-family:Consolas,'Cascadia Mono',monospace; font-size:7.55pt; line-height:1.52; padding:3.4mm 4mm">
+      <div style="color:#9d8ff5; font-weight:700; margin-bottom:1.4mm">LIFEKEY/</div>
+      <div>&#9500;&#9472; <b style="color:#fff">frontend/</b> &nbsp;Next.js 14 web app</div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/ &nbsp;<span style="color:#a5b4fc">39 pages: public, patient, doctor, family, caregiver, admin, emergency</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; components/ &nbsp;<span style="color:#a5b4fc">AppShell, RequireAuth, ui.tsx (buttons, cards, fields)</span></div>
+      <div>&#9474;&nbsp; &#9492;&#9472; lib/ &nbsp;<span style="color:#a5b4fc">api.ts, auth.tsx, i18n.tsx, a11y.tsx, format.ts, usePatient.ts</span></div>
+      <div>&#9500;&#9472; <b style="color:#fff">backend/</b> &nbsp;FastAPI server</div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/main.py &nbsp;<span style="color:#a5b4fc">app setup, middleware, startup warm-up, router list</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/core/ &nbsp;<span style="color:#a5b4fc">config, db, security, rbac, audit, ratelimit</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/models/ &nbsp;<span style="color:#a5b4fc">42 database table definitions</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/schemas/ &nbsp;<span style="color:#a5b4fc">request and response shapes</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/api/routers/ &nbsp;<span style="color:#a5b4fc">21 API modules</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/services/ &nbsp;<span style="color:#a5b4fc">17 domain-logic modules</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/ai/ &nbsp;<span style="color:#a5b4fc">provider, rag.py, embeddings.py</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/document_processing/ &nbsp;<span style="color:#a5b4fc">ocr, classifier, extractor, storage</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/speech/ &nbsp;<span style="color:#a5b4fc">languages, translation, speech_providers</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/integrations/ &nbsp;<span style="color:#a5b4fc">abdm, fhir, lab, email, mailer</span></div>
+      <div>&#9474;&nbsp; &#9492;&#9472; requirements*.txt, Dockerfile</div>
+      <div>&#9500;&#9472; <b style="color:#fff">migrations/</b> &nbsp;Alembic database versions (8 revisions)</div>
+      <div>&#9500;&#9472; <b style="color:#fff">tests/backend/</b> &nbsp;15 test files, 101 tests</div>
+      <div>&#9500;&#9472; <b style="color:#fff">scripts/</b> &nbsp;start, setup-local-ai, start-docker, migrate, seed, run-tests, make-zip</div>
+      <div>&#9500;&#9472; <b style="color:#fff">docs/</b> &nbsp;ARCHITECTURE.md, SECURITY.md, DEPLOYMENT.md, project-guide/</div>
+      <div>&#9500;&#9472; database/ &nbsp;<span style="color:#a5b4fc">schema.sql reference</span></div>
+      <div>&#9500;&#9472; deploy/ &nbsp;<span style="color:#a5b4fc">Caddyfile for automatic HTTPS</span></div>
+      <div>&#9500;&#9472; ai-services/, document-processing/, speech-services/ &nbsp;<span style="color:#a5b4fc">notes and READMEs</span></div>
+      <div>&#9500;&#9472; docker-compose.yml, docker-compose.production.yml, .env.example, start.bat, README.md, LICENSE</div>
+      <div>&#9492;&#9472; <b style="color:#fff">storage/</b> &nbsp;<span style="color:#a5b4fc">runtime only, ignored by git: lifekey.db, files/, outbox/, logs/</span></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:3mm">
+        <h3>Frontend, in one paragraph</h3>
+        <p>A Next.js application using the App Router. Each screen is a folder with a <code>page.tsx</code> file. Shared behaviour lives in <code>lib</code> (API calls, login state, eight languages, accessibility, formatting) and <code>components</code> (the role-aware navigation shell, the auth guard, and reusable interface pieces).</p>
+      </div>
+      <div class="card" style="margin-bottom:3mm">
+        <h3>Backend, in one paragraph</h3>
+        <p>An <code>app</code> package with a clean separation: <code>core</code> holds cross-cutting helpers, <code>api/routers</code> defines web addresses, <code>services</code> holds the business rules, and four specialist folders (<code>ai</code>, <code>document_processing</code>, <code>speech</code>, <code>integrations</code>) hold the engines. Routers never contain heavy logic; services never format responses.</p>
+      </div>
+      <div class="card">
+        <h3>Not in git</h3>
+        <p><code>storage/</code> is created at runtime. It holds the SQLite database, uploaded files, emails written to the local outbox, and log files. Keeping it out of version control prevents demo data and any future real data from being published by mistake.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Supporting folders you might wonder about</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Folder</th><th>What it contains and why it exists</th></tr></thead>
+      <tbody>
+        <tr><td><code>migrations/</code></td><td>Alembic configuration and eight versioned database revisions, so an existing database can be upgraded safely step by step instead of being recreated.</td></tr>
+        <tr><td><code>database/</code></td><td>A human-readable <code>schema.sql</code> reference plus notes. The live source of truth is the SQLAlchemy models and Alembic revisions.</td></tr>
+        <tr><td><code>deploy/</code></td><td>Caddy web-server configuration that automatically obtains and renews HTTPS certificates and forwards requests to the frontend and API.</td></tr>
+        <tr><td><code>ai-services/</code>, <code>document-processing/</code>, <code>speech-services/</code></td><td>Short explanatory READMEs describing the optional local AI engines and how to enable them. The working code lives inside <code>backend/app</code>.</td></tr>
+        <tr><td><code>scripts/</code></td><td>PowerShell helpers for one-command setup and operations on Windows: start the app, install local AI, start Docker, migrate the database, seed demo data, run tests, and build a release ZIP.</td></tr>
+        <tr><td><code>docs/project-guide/</code></td><td>This guide in its editable source form (HTML plus a small build script), alongside the generated PDF in <code>docs/</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>

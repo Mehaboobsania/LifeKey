@@ -1,0 +1,124 @@
+<!-- ============ 9 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">9</div>
+    <div>
+      <h1>Every component in detail</h1>
+      <div class="sub">The reference chapter: backend modules, engines, API groups, frontend building blocks and all 42 database tables.</div>
+    </div>
+  </div>
+
+  <p class="lead">This section is a map of the codebase. You do not need to remember it all &mdash; use it as a reference when you want to know what a particular part of the project does. The backend is organised into seven groups of files, and the browser app into three.</p>
+
+  <h2>9.1 Backend core &mdash; the shared foundation</h2>
+  <p>Files in <code>backend/app/core/</code>. Every request passes through some of these helpers, so they hold the rules that must never differ between features.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:16%">File</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>config.py</code></td><td>One typed settings object read from environment variables and <code>.env</code>. Covers database address, token lifetimes, emergency session duration and PIN lockout, upload limit, OCR/speech/translation/AI providers, SMTP, integrations and allowed web origins.</td></tr>
+        <tr><td><code>db.py</code></td><td>Creates the database engine and sessions. Uses SQLite by default with a 30-second busy timeout so heavy AI work does not cause "database is locked" errors; accepts PostgreSQL through the same interface.</td></tr>
+        <tr><td><code>security.py</code></td><td>Password hashing with bcrypt (cost 12), creating and checking signed login tokens (JWT), generating unpredictable tokens for QR codes, refresh tokens and patient codes.</td></tr>
+        <tr><td><code>rbac.py</code></td><td>The access-control brain. Turns a token into a "principal" (user and role), restricts endpoints by role, decides whether a caller may access a given patient (self, active consent, active emergency session, linked family/caregiver) and checks record-specific consent scope.</td></tr>
+        <tr><td><code>audit.py</code></td><td>A single append-only helper used everywhere to write an audit event: who acted, in what role, what they did, on which patient and resource, success or not, and extra context.</td></tr>
+        <tr><td><code>ratelimit.py</code></td><td>Sliding-window request limiter. In-memory by default (global and tighter emergency limits); can use Redis when configured so limits are shared across multiple server instances.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>9.2 Backend services &mdash; the business rules</h2>
+  <p>Files in <code>backend/app/services/</code>. Routers call these; only these call the database and files.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:16%">Service</th><th>Responsibility in plain words</th></tr></thead>
+      <tbody>
+        <tr><td><code>auth.py</code></td><td>Register, log in, load the current user. Applies the production rule that patient, family and caregiver accounts start active while doctor and emergency accounts wait for admin verification, and blocks public admin registration.</td></tr>
+        <tr><td><code>tokens.py</code></td><td>Refresh tokens and password reset. Refresh tokens are stored only as hashes, rotate on use, and are revoked on logout; reset tokens are single-use, expire, and revoke sessions after a successful reset.</td></tr>
+        <tr><td><code>documents.py</code></td><td>The upload pipeline coordinator: validate the file, store the original, read text, classify, extract facts, check duplicates, record provenance, and expose review, verify, reprocess and delete actions. The original file is always kept until the patient deletes the document.</td></tr>
+        <tr><td><code>integrity.py</code></td><td>The Medical Memory Integrity Engine. Normalises units and drug names, spots duplicates and inconsistencies (unit mismatches, dosage differences, date clashes, uncertain or missing values), creates conflict records and applies the patient's chosen resolution without discarding either source.</td></tr>
+        <tr><td><code>provenance.py</code></td><td>Writes provenance records for facts and events: where a value came from, which document, which date, who supplied it, how confident the machine was and whether a human verified it.</td></tr>
+        <tr><td><code>memory.py</code></td><td>Creates and lists timeline events, typed clinical records (conditions, allergies, medicines, prescriptions, lab results, episodes, appointments) and knowledge-graph edges that link related records with evidence.</td></tr>
+        <tr><td><code>consent.py</code></td><td>Grants, lists and revokes consent with scope, purpose, optional end date, optional record-level permissions, and creates expiring sharing links.</td></tr>
+        <tr><td><code>consultation.py</code></td><td>Consultation lifecycle: both parties must consent; stores each turn in its original language; calls transcription, translation and (when configured) the generative model; builds the structured summary (internal JSON) and the readable <b>plain-language summary</b> in the patient's language and in English; handles the confirm step that is the only way a summary enters medical memory.</td></tr>
+        <tr><td><code>emergency.py</code></td><td>All emergency logic: QR identity creation, regeneration and revocation; patient-code and QR-token resolution; emergency PIN set, change and removal with lockout rules; professional lookup; break-glass session creation; restricted profile building; revocation; post-event review notes.</td></tr>
+        <tr><td><code>brief.py</code></td><td>Builds the pre-visit "context brief" from selected records, stores sharing selections by status, and renders brief PDFs.</td></tr>
+        <tr><td><code>completeness.py</code></td><td>Computes the Medical Memory Completeness Index &mdash; how well documented the record is, not how healthy the person is &mdash; and compares lab history over time.</td></tr>
+        <tr><td><code>export.py</code></td><td>Exports the patient's data as JSON, CSV, an FHIR R4-style bundle, or a PDF summary, and logs deletion requests.</td></tr>
+        <tr><td><code>notifications.py</code></td><td>Creates in-app notifications (for grants, access, emergency sessions, revocations) and optionally sends email copies.</td></tr>
+        <tr><td><code>capabilities.py</code></td><td>Assembles the honest capability report for every subsystem: real_local, configured, demo or unavailable, with a helpful next step when something is missing.</td></tr>
+        <tr><td><code>seed.py</code>, <code>seed_cli.py</code>, <code>admin_cli.py</code></td><td>Seed the synthetic demo data; create the first administrator and verify pending privileged users from the command line so public admin sign-up is never needed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>9.3 AI, document processing, speech and integrations</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3><code>ai/</code> &mdash; answering and searching</h3>
+      <ul>
+        <li><b>provider.py</b> &mdash; chooses the answering mode: local grounded retrieval by default, or OpenAI / Anthropic / local Ollama-style model. Refuses to pretend a provider exists if its key is missing.</li>
+        <li><b>rag.py</b> &mdash; builds a patient-scoped corpus, retrieves the best passages (keyword + vector similarity, top 6 by default), builds the evidence block, and writes the local cited answer or asks the configured model to answer from that evidence.</li>
+        <li><b>embeddings.py</b> &mdash; local 256-dimension hashing text fingerprint and cosine similarity; optional OpenAI embeddings.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>document_processing/</code> &mdash; from file to facts</h3>
+      <ul>
+        <li><b>storage.py</b> &mdash; MIME sniffing, extension + size + magic-byte validation, SHA-256 fingerprint, random safe filenames, access-controlled reads, optional Fernet at-rest encryption.</li>
+        <li><b>ocr.py</b> &mdash; PDF embedded text via pypdf; images and scanned pages via RapidOCR (or EasyOCR / Tesseract / PaddleOCR if installed); PDF pages rasterised with pypdfium2; honest failure when nothing is readable.</li>
+        <li><b>classifier.py</b> &mdash; rule-based document type and confidence.</li>
+        <li><b>extractor.py</b> &mdash; deterministic extraction of medicines, dosages, labs, dates, doctors, hospitals, allergies, conditions and surgeries, with the original phrase and page.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>speech/</code> &mdash; listening and translating</h3>
+      <ul>
+        <li><b>languages.py</b> &mdash; registry of 13 languages (codes, English names, native names, priority list) and a tiny demo glossary used only in explicit simulation mode.</li>
+        <li><b>speech_providers.py</b> &mdash; offline faster-whisper transcription, optional OpenAI/Azure speech, browser speech synthesis fallback, honest status report.</li>
+        <li><b>translation.py</b> &mdash; chooses the best genuinely available translator in order (Argos, NLLB-200, Azure, Google, OpenAI), handles FLORES-200 codes, detects romanised input and marks it uncertain, and reports its real state.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>integrations/</code> &mdash; outside world adapters</h3>
+      <ul>
+        <li><b>abdm.py</b> &mdash; clearly labelled sandbox mock plus an adapter seam for a future real ABDM connection.</li>
+        <li><b>fhir.py</b> &mdash; builds FHIR R4-style resources and bundles for export.</li>
+        <li><b>lab.py</b> &mdash; demo synthetic lab provider and a custom API seam.</li>
+        <li><b>email.py</b> &mdash; local email-file import adapter.</li>
+        <li><b>mailer.py</b> &mdash; sends email over SMTP when configured, otherwise writes it as a file into the local outbox and says so.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>9.4 The 21 API modules</h2>
+  <p>Files in <code>backend/app/api/routers/</code>. Each module owns a group of web addresses under <code>/api/v1</code>. Together they expose 148 REST endpoints and one live WebSocket. The table shows the main job of each module.</p>
+  <div class="tbl-wrap">
+    <table class="t tight">
+      <thead><tr><th style="width:17%">Module</th><th style="width:45%">What it exposes</th><th style="width:38%">Who uses it / key rule</th></tr></thead>
+      <tbody>
+        <tr><td><code>auth</code></td><td>Register, login, refresh, logout, forgot and reset password, current user, role list</td><td>Public with rate limits; account state rules enforced</td></tr>
+        <tr><td><code>patients</code></td><td>Read and update own patient profile, identity codes, QR creation and image, regenerate and revoke QR</td><td>Patient only</td></tr>
+        <tr><td><code>documents</code></td><td>Upload, list, view, download original, read extracted facts, review facts, verify document, reprocess, delete</td><td>Patient (and consented doctor view)</td></tr>
+        <tr><td><code>events</code></td><td>Timeline, events, conditions, allergies, medicines, prescriptions, lab results, episodes, appointments, knowledge graph</td><td>Patient or consented viewer, filtered by scope</td></tr>
+        <tr><td><code>consent</code></td><td>Grant, list and revoke consent; list scopes; create expiring sharing links</td><td>Patient only</td></tr>
+        <tr><td><code>sharing</code></td><td>Public read of an unexpired sharing link with use limit</td><td>Anyone holding the link; no login; audited</td></tr>
+        <tr><td><code>family</code></td><td>Invite relatives, accept and revoke relationships; caregiver relationships; linked patient lists</td><td>Patient invites; family and caregiver see only linked patients</td></tr>
+        <tr><td><code>doctor</code></td><td>Doctor profile, consented patient list, patient detail, clinical notes, quick-share summary into memory</td><td>Doctor with active consent only; inactive doctors blocked</td></tr>
+        <tr><td><code>emergency</code></td><td>Resolve QR/patient code; professional lookup; break-glass request; set/change/remove PIN; request access; restricted profile; revoke; list sessions; card PDF; post-event review</td><td>Public gate plus verified roles; PIN lockout; 15-minute sessions</td></tr>
+        <tr><td><code>consultations</code></td><td>Languages, provider status, transcribe audio, translate text, start and list consultations, add turns, make and fetch summary, confirm summary, end; WebSocket for live turns</td><td>Patient and consented doctor; both consents required</td></tr>
+        <tr><td><code>ai</code></td><td>AI status, ask a question, list conversations, read messages, correct a message, context briefs CRUD, record selection, brief PDF</td><td>Patient (doctor via consent for briefs); patient-scoped corpus</td></tr>
+        <tr><td><code>conflicts</code></td><td>List conflicts, view one, view both sources, resolve</td><td>Patient; doctor with consent; resolution recorded with history</td></tr>
+        <tr><td><code>analytics</code></td><td>Completeness index and lab history for one test</td><td>Patient or consented viewer</td></tr>
+        <tr><td><code>audit</code></td><td>Audit trail, access history, notifications, mark notification read</td><td>Patient reads own; access history shows who saw what</td></tr>
+        <tr><td><code>export</code></td><td>Export as JSON, CSV, FHIR-style bundle or PDF summary; log a deletion request</td><td>Patient only</td></tr>
+        <tr><td><code>integrations</code></td><td>Integration status, ABDM sandbox discover/consent/fetch, demo lab results and import, email import, hospital-portal file import, provenance list</td><td>Patient or consented doctor; everything labelled demo</td></tr>
+        <tr><td><code>admin</code></td><td>List users, activate or deactivate, system health, security events, non-secret configuration, integration status</td><td>Administrator only; no patient medical data</td></tr>
+        <tr><td><code>locations</code></td><td>List and create locations, memory by location, memory by hospital</td><td>Patient or consented viewer</td></tr>
+        <tr><td><code>memory_extra</code></td><td>Documented changes, diff, life map, memory steward, access receipts, appointment preparation</td><td>Patient or consented viewer; some are API-first</td></tr>
+        <tr><td><code>caretasks</code></td><td>Care tasks and reminders, safety summary</td><td>Patient and linked caregiver; API-first (no dedicated screen for every endpoint)</td></tr>
+        <tr><td><code>system</code></td><td>Public capability report and version</td><td>Public, contains no secrets</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 4 &mdash; API modules. A complete, auto-generated and interactive reference is always available at <code>http://localhost:8000/docs</code> while the backend is running.</p>
+</section>

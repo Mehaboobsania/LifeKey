@@ -1,0 +1,174 @@
+<!-- ============ 1 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">1</div>
+    <div>
+      <h1>LIFEKEY in one page</h1>
+      <div class="sub">The problem, the big idea, and an honest statement of what the project is and is not.</div>
+    </div>
+  </div>
+
+  <p class="lead">LIFEKEY is a working web application that acts as a <b>lifelong, patient-owned medical memory</b>. It collects a person's medical papers &mdash; prescriptions, lab reports, discharge summaries, doctor's notes &mdash; reads them, turns them into organised facts, and keeps those facts together over a lifetime. The patient decides who can see what, including doctors, family, caregivers and emergency responders.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The everyday problem</h3>
+      <ul>
+        <li>Medical records are scattered across paper slips, PDFs, phone photos, different hospitals, labs and cities.</li>
+        <li>Patients forget the name or dose of a medicine, or which medicine caused a rash three years ago.</li>
+        <li>Doctors often see only a small slice of the history, and only when the patient remembers to bring it.</li>
+        <li>In an emergency, a patient may be unconscious or unable to explain their allergies or regular medicines.</li>
+        <li>Reports are written in one language, while the patient speaks another; results are phrased in clinical shorthand.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The LIFEKEY idea</h3>
+      <ul>
+        <li><b>Bring records in any form:</b> upload a PDF or photo, or import from a demo lab or hospital source.</li>
+        <li><b>Turn paper into organised memory:</b> read the text, extract medicines, tests, allergies, conditions and dates, then let a human confirm each fact.</li>
+        <li><b>Keep proof:</b> every fact remembers where it came from, and conflicting values are shown side by side instead of being silently merged.</li>
+        <li><b>Ask in your own words:</b> a question-and-answer assistant answers only from the patient's own authorised records, with citations.</li>
+        <li><b>Share by consent:</b> time-limited, revocable permissions for doctors, family and caregivers.</li>
+        <li><b>Be safe in an emergency:</b> a QR code, a patient code plus a personal PIN, or a printable emergency card gives responders essential information and tells the patient afterwards.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><b>6</b><span>user roles</span></div>
+    <div class="kpi"><b>39</b><span>web pages</span></div>
+    <div class="kpi"><b>21</b><span>API modules</span></div>
+    <div class="kpi"><b>148</b><span>REST endpoints + 1 live socket</span></div>
+    <div class="kpi"><b>42</b><span>database tables</span></div>
+  </div>
+
+  <h2>What LIFEKEY is, and what it is not</h2>
+  <div class="grid2">
+    <div class="callout ok" style="margin-top:0">
+      <b class="tag">What it genuinely is</b>
+      <ul style="margin-bottom:0">
+        <li>A <b>real, full-stack application</b>: browser interface, server, database, file storage, automated tests and deployment files.</li>
+        <li><b>Working end to end</b>: accounts, document upload and reading, extraction, timeline, conflicts, Q&amp;A, multilingual consultations, sharing, emergency access, exports and administration all function.</li>
+        <li><b>Runs offline for AI</b>: on the demo machine, real local OCR, speech-to-text and translation models are installed and used. No cloud key is required for those.</li>
+        <li><b>Honest by design</b>: when an engine is missing, the app says so instead of inventing text, translations or answers.</li>
+      </ul>
+    </div>
+    <div class="callout rose" style="margin-top:0">
+      <b class="tag">What it is not</b>
+      <ul style="margin-bottom:0">
+        <li><b>Not medical advice or a diagnosis tool.</b> It organises a person's own records and never tells them what disease they have or what to take.</li>
+        <li><b>Not a certified medical product.</b> No clinical validation, regulatory clearance, or HIPAA / GDPR / DPDP / ABDM certification.</li>
+        <li><b>Not connected to real ABDM/ABHA.</b> The government health-records integration is a clearly labelled sandbox mock.</li>
+        <li><b>Not for real patient data yet.</b> The demo, the seed and this guide all use synthetic (invented) data only.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b class="tag">One sentence to remember</b>
+    <p style="margin-bottom:0">LIFEKEY is a demonstration of how a patient could own a single, trustworthy, multilingual medical memory for life &mdash; built as a genuine, tested product with honest limits, not a slideware mock.</p>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">2</div>
+    <div>
+      <h1>Who uses it, and what they can do</h1>
+      <div class="sub">Six roles. Every rule below is enforced by the server, not just hidden in the screen.</div>
+    </div>
+  </div>
+
+  <p class="lead">A <b>role</b> is the label attached to an account that decides what that person is allowed to do. One of the core promises of LIFEKEY is that a screen never decides security: even if someone typed a hidden web address by hand, the server would refuse. For example, an administrator can manage accounts but has <b>no automatic right</b> to read anyone's medical records.</p>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:17%">Role</th><th style="width:22%">Who this is</th><th style="width:32%">What they can do</th><th style="width:29%">What they cannot do</th></tr></thead>
+      <tbody>
+        <tr><td><b>Patient</b><br><span class="small">patient@lifekey.demo</span></td><td>The owner of the medical memory</td><td>Upload and review documents; see timeline, memory and conflicts; ask the AI assistant; hold consultations; set the emergency PIN and QR; grant, limit and revoke sharing; export or request deletion of their data; read the access history.</td><td>See another patient's records. The patient is the single centre of authority for their own data.</td></tr>
+        <tr><td><b>Doctor</b><br><span class="small">doctor@lifekey.demo</span></td><td>A clinician with a verified profile</td><td>See only patients who have granted an active consent; read those records and context briefs; add clinical notes and prescriptions; share a consultation summary into the patient's memory.</td><td>Open a patient without consent, or keep access after it is revoked or expires. Self-registered doctors start inactive until an admin verifies them.</td></tr>
+        <tr><td><b>Family member</b><br><span class="small">family@lifekey.demo</span></td><td>A relative invited by the patient</td><td>See the linked patient's shared slice only: for example timeline, medicines, appointments and allergies. Accept or revoke an invitation.</td><td>See the whole record, documents or private notes. Family access is never unrestricted.</td></tr>
+        <tr><td><b>Caregiver</b><br><span class="small">caregiver@lifekey.demo</span></td><td>A person helping with day-to-day care</td><td>See only the linked patient's shared slice: typically medicines and appointments, plus care tasks.</td><td>Browse other records or other patients.</td></tr>
+        <tr><td><b>Emergency medical professional</b><br><span class="small">emergency@lifekey.demo</span></td><td>A responder or emergency clinician with an account</td><td>Find a patient by phone, patient code or name plus date of birth; request time-limited (15 minute) access with a written reason; view the restricted emergency profile.</td><td>See medical data before a reasoned request is accepted; browse records freely; keep access after 15 minutes or after the patient revokes it. Every lookup is logged.</td></tr>
+        <tr><td><b>Administrator</b><br><span class="small">admin@lifekey.demo</span></td><td>System operator</td><td>List users and activate or deactivate accounts (including verifying pending doctors and emergency professionals); view system health, security events, non-secret integration settings; create the first admin from the command line.</td><td>Read any patient's medical records automatically, see secret keys, or register as administrator from the public sign-up page.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3>One account, one role</h3>
+      <p>Each demo account has a single role. In production-style mode, <b>patient, family and caregiver</b> sign-ups become active immediately, while <b>doctor and emergency</b> sign-ups are created inactive and wait for an administrator to verify them.</p>
+    </div>
+    <div class="card">
+      <h3>Consent is the gate</h3>
+      <p>A doctor or relative can have an account and still see nothing until the patient grants a <b>consent</b>: a permission with a purpose, a set of allowed topics, optionally specific records, and optionally an end date. It can be withdrawn at any moment.</p>
+    </div>
+    <div class="card">
+      <h3>Emergency is a separate door</h3>
+      <p>Emergency access does not need prior consent, because an unconscious patient cannot grant one. Instead it is limited to a minimal emergency profile, expires in 15 minutes, requires a reason, notifies the patient, and can be revoked afterwards.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b class="tag">The demo accounts</b>
+    <p style="margin-bottom:0">All six demo accounts share the password <b>LifekeyDemo123!</b> and use the addresses patient@, doctor@, family@, caregiver@, emergency@ and admin@<b>lifekey.demo</b>. The demo patient is a fictional woman called Ananya Sharma. A quick-reference card with every demo value is in section 16.</p>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">3</div>
+    <div>
+      <h1>The journey of one medical record</h1>
+      <div class="sub">How a photographed prescription becomes verified, shareable medical memory &mdash; and every checkpoint on the way.</div>
+    </div>
+  </div>
+
+  <p class="lead">This is the heart of LIFEKEY. Follow one prescription from the moment a patient uploads it to the moment a doctor sees it, an AI assistant answers a question about it, or an emergency responder relies on it. The same route applies to lab reports, discharge summaries and any other supported document.</p>
+
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Upload</b>The patient picks a PDF, JPG or PNG (up to 25 MB by default) or imports from a supported source.</div>
+    <div class="step"><span class="n">2</span><b>Check and store the original</b>The file's type, size and real content signature are checked. The original is stored safely and fingerprinted with SHA-256 so duplicates can be spotted later.</div>
+    <div class="step"><span class="n">3</span><b>Read the text</b>Text-based PDFs are read directly. Scans and photos go to a real OCR engine (RapidOCR), with PDF pages turned into images first if needed.</div>
+    <div class="step"><span class="n">4</span><b>Recognise the document</b>A rule-based classifier decides whether it looks like a prescription, a lab report, a discharge summary and so on, with a confidence level.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">5</span><b>Extract candidate facts</b>Deterministic patterns pull out medicine names and doses, lab tests and values, dates, doctors, hospitals, allergies and conditions &mdash; each with the original phrase and page as evidence.</div>
+    <div class="step"><span class="n">6</span><b>Human review</b>Extracted facts are only suggestions at this point. The patient (or an authorised reviewer) confirms, corrects or rejects each one.</div>
+    <div class="step"><span class="n">7</span><b>Integrity check</b>An automated rule engine looks for duplicates, unit mismatches, dosage differences and date clashes. Suspicious findings become conflict cards with both sources preserved.</div>
+    <div class="step"><span class="n">8</span><b>Memory and timeline</b>Verified facts feed the timeline, the structured clinical records (medicines, allergies, conditions, labs, appointments) and a knowledge graph linking related items.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">9</span><b>Ask and consult</b>The patient can ask questions in plain language and get answers grounded in their own records, or run a multilingual consultation that produces a plain-language draft summary.</div>
+    <div class="step"><span class="n">10</span><b>Share with consent</b>The patient grants a doctor, family member or caregiver a scoped, expiring, revocable view &mdash; or creates a one-off sharing link.</div>
+    <div class="step"><span class="n">11</span><b>Emergency readiness</b>A QR code, the patient code plus a personal PIN, and a printable card let responders see only essential warnings and medicines for 15 minutes.</div>
+    <div class="step"><span class="n">12</span><b>Everything is logged</b>Uploads, reviews, grants, views, revocations, exports and emergency lookups leave an audit trail the patient can read.</div>
+  </div>
+
+  <h2>Why each checkpoint matters</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Checkpoint</th><th style="width:39%">What goes wrong without it</th><th style="width:39%">What LIFEKEY does instead</th></tr></thead>
+      <tbody>
+        <tr><td><b>Content validation</b></td><td>Someone uploads a renamed program or an enormous file, or an empty scan.</td><td>Checks the extension, declared type, size and the first bytes of the file; refuses mismatches with a clear message.</td></tr>
+        <tr><td><b>Original preserved</b></td><td>An automated reading changes or loses the source document.</td><td>The untouched original is kept, fingerprinted and downloadable by the patient; extracted facts never overwrite it.</td></tr>
+        <tr><td><b>Honest OCR</b></td><td>A system "guesses" text from a blurry photo, producing dangerously wrong facts.</td><td>If no OCR engine is installed or nothing readable is found, the document is marked <i>needs review</i>; no text is invented.</td></tr>
+        <tr><td><b>Human review</b></td><td>An automated extractor is treated as infallible.</td><td>Facts start unverified. Only confirmed facts count as verified memory; patient-reported items are labelled as such.</td></tr>
+        <tr><td><b>Conflict cards</b></td><td>Two reports give different values for the same test on the same day and one silently wins.</td><td>Both values, sources and dates are kept side by side; the patient chooses a resolution and the reasoning is recorded.</td></tr>
+        <tr><td><b>Provenance</b></td><td>Nobody can tell where a fact came from.</td><td>Every fact, event and document keeps source type, document, date, evidence phrase, page and verification status.</td></tr>
+        <tr><td><b>Audit trail</b></td><td>Access happens without the patient knowing.</td><td>Access, grants, emergency sessions, lookups and exports are recorded and shown to the patient.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What happens when an engine is missing</h2>
+  <p>LIFEKEY is built to degrade honestly, never to pretend. If a local AI extra is not installed and no cloud key is configured, the application continues to work and tells the user exactly what is and is not available. The Settings screen and the public capabilities endpoint show the true state of every engine.</p>
+  <div class="grid3">
+    <div class="card"><h3>No OCR engine</h3><p>Text PDFs still work through the PDF reader. Image-only files are accepted but marked <i>needs review</i> with an explanation, rather than receiving made-up text.</p></div>
+    <div class="card"><h3>No speech engine</h3><p>The user can still type. Transcribing audio requires an installed speech engine or a configured cloud provider; otherwise it is reported unavailable. The browser's own microphone dictation may still work.</p></div>
+    <div class="card"><h3>No translation engine</h3><p>The original text is returned unchanged with the provider marked <i>unavailable</i>. Romanised input such as "naaku thala noppi" is flagged as uncertain instead of being given a fake translation.</p></div>
+  </div>
+</section>

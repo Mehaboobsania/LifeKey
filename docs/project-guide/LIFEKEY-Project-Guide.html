@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFEKEY — The Complete Project Guide in Plain Language</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 18mm 13mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #1f2937; font-size: 9.25pt; line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  p { margin: 0 0 2.1mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-left: 5mm; }
+  li { margin-bottom: .8mm; }
+  strong, b { color: #111827; }
+  h1, h2, h3, h4 { margin: 0; color: #241b5e; line-height: 1.25; }
+  a { color: #5546b8; text-decoration: none; }
+
+  /* ---------- cover ---------- */
+  .cover {
+    width: 210mm; height: 296.5mm; overflow: hidden; position: relative;
+    background: linear-gradient(155deg, #1b124e 0%, #32227f 48%, #6a55d4 100%);
+    color: #fff; padding: 24mm 20mm 16mm; page-break-after: always;
+    display: flex; flex-direction: column;
+  }
+  .cover::before { content: ""; position: absolute; width: 130mm; height: 130mm; border-radius: 50%;
+    background: rgba(255,255,255,.06); right: -42mm; top: -42mm; }
+  .cover::after { content: ""; position: absolute; width: 95mm; height: 95mm; border-radius: 50%;
+    background: rgba(255,255,255,.05); left: -34mm; bottom: -30mm; }
+  .c-top { display: flex; align-items: center; gap: 4mm; position: relative; z-index: 1; }
+  .c-logo { width: 15mm; height: 15mm; border-radius: 4.4mm; background: rgba(255,255,255,.15);
+    border: 0.3mm solid rgba(255,255,255,.32); display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13pt; letter-spacing: .04em; position: relative; }
+  .c-logo::after { content: "+"; position: absolute; right: -1.4mm; top: -1.8mm; width: 5.6mm; height: 5.6mm;
+    border-radius: 50%; background: #5eead4; color: #134e4a; font-size: 9.5pt; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .c-kicker { font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: #cfc6ff; font-weight: 600; }
+  .c-brand { font-size: 11pt; font-weight: 700; letter-spacing: .08em; margin-top: .8mm; }
+  .c-body { margin-top: 30mm; position: relative; z-index: 1; }
+  .c-edition { display: inline-block; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase;
+    background: rgba(255,255,255,.12); border: 0.25mm solid rgba(255,255,255,.28); padding: 1.4mm 3.2mm; border-radius: 20mm; }
+  .c-title { font-size: 58pt; font-weight: 800; letter-spacing: 3.5pt; line-height: 1; margin: 5mm 0 3mm; color: #fff; }
+  .c-sub { font-size: 15.5pt; font-weight: 300; color: #e9e4ff; line-height: 1.35; max-width: 150mm; }
+  .c-rule { width: 28mm; height: 1.2mm; background: #5eead4; border-radius: 1mm; margin: 7mm 0 5.5mm; }
+  .c-desc { font-size: 10.4pt; line-height: 1.6; color: #d9d3f7; max-width: 152mm; }
+  .c-chips { display: flex; flex-wrap: wrap; gap: 2.2mm; margin-top: 8mm; }
+  .c-chip { font-size: 8pt; color: #f1eeff; background: rgba(255,255,255,.09); border: 0.25mm solid rgba(255,255,255,.2);
+    padding: 1.6mm 3mm; border-radius: 2mm; }
+  .c-chip b { color: #fff; }
+  .c-spacer { flex: 1; }
+  .c-note { position: relative; z-index: 1; border-top: 0.3mm solid rgba(255,255,255,.22); padding-top: 4mm;
+    display: flex; justify-content: space-between; gap: 8mm; align-items: flex-end; }
+  .c-note p { margin: 0; font-size: 8.2pt; color: #cfc8f0; line-height: 1.5; }
+  .c-note .repo { text-align: right; white-space: nowrap; font-size: 8.2pt; color: #e9e4ff; }
+  .c-note .repo b { display: block; color: #fff; font-size: 9pt; letter-spacing: .04em; }
+
+  /* ---------- sections & headings ---------- */
+  .section { margin-top: 6.5mm; }
+  .section.fresh { break-before: page; margin-top: 0; }
+  .sec-head { display: flex; align-items: flex-start; gap: 3.4mm; margin-bottom: 3.4mm;
+    border-bottom: 0.6mm solid #e6e2f7; padding-bottom: 2.4mm; break-inside: avoid; break-after: avoid; }
+  .sec-num { flex: none; width: 12.6mm; height: 12.6mm; border-radius: 3.4mm;
+    background: linear-gradient(140deg, #3a2a8e, #7b6ae0); color: #fff; font-weight: 800; font-size: 12.5pt;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap; letter-spacing: -.2pt; }
+  .sec-head h1 { font-size: 17pt; font-weight: 700; letter-spacing: -.2pt; padding-top: .6mm; }
+  .sec-head .sub { font-size: 8.8pt; color: #64748b; margin-top: .9mm; }
+  h2 { font-size: 11.5pt; font-weight: 700; margin: 4.3mm 0 1.7mm; padding-left: 2.5mm;
+    border-left: 1.2mm solid #7b6ae0; break-after: avoid; }
+  h3 { font-size: 9.9pt; font-weight: 700; margin: 3.2mm 0 1.2mm; color: #372a80; break-after: avoid; }
+  h4 { font-size: 9.3pt; margin: 2.4mm 0 .9mm; break-after: avoid; }
+  .lead { font-size: 10.3pt; color: #374151; margin-bottom: 3mm; line-height: 1.52; }
+  .small { font-size: 8.1pt; color: #64748b; }
+  .tiny { font-size: 7.5pt; color: #6b7280; line-height: 1.45; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- cards, callouts ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; margin: 2.3mm 0 3mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.7mm; margin: 2.3mm 0 3mm; }
+  .grid2 > *, .grid3 > * { break-inside: avoid; }
+  .card { background: #f8f7fd; border: 0.3mm solid #e4dff7; border-radius: 3mm; padding: 2.7mm 3.1mm; break-inside: avoid; }
+  .card.white { background: #fff; }
+  .card h3, .card h4 { margin-top: 0; }
+  .card p:last-child, .card ul:last-child, .card ol:last-child { margin-bottom: 0; }
+  .callout { background: #f1f5ff; border: 0.3mm solid #c7d2fe; border-left: 1.3mm solid #5b46c9;
+    border-radius: 2.2mm; padding: 2.4mm 3mm; margin: 2.3mm 0 3mm; break-inside: avoid; }
+  .callout.warn { background: #fff9ec; border-color: #f5d9a3; border-left-color: #d97706; }
+  .callout.ok { background: #eefbf5; border-color: #a7e3c9; border-left-color: #0f9d6e; }
+  .callout.rose { background: #fff1f2; border-color: #fecdd3; border-left-color: #e11d48; }
+  .callout b.tag { display: block; font-size: 7.7pt; letter-spacing: .09em; text-transform: uppercase;
+    color: #4f3fb5; margin-bottom: .9mm; }
+  .callout.warn b.tag { color: #b45309; }
+  .callout.ok b.tag { color: #047857; }
+  .callout.rose b.tag { color: #be123c; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+  /* ---------- tables ---------- */
+  .tbl-wrap { margin: 1.8mm 0 3.2mm; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 8.2pt; line-height: 1.4; }
+  table.t th { background: #efeafd; color: #2e2367; text-align: left; padding: 1.5mm 1.9mm; font-size: 7.7pt;
+    letter-spacing: .02em; border-bottom: 0.45mm solid #d6cdf5; }
+  table.t td { padding: 1.35mm 1.9mm; border-bottom: 0.25mm solid #e8e5f3; vertical-align: top; }
+  table.t tr:nth-child(even) td { background: #faf9fe; }
+  table.t tr { break-inside: avoid; }
+  table.t thead { display: table-header-group; }
+  table.t td.c, table.t th.c { text-align: center; }
+  table.t td.nw { white-space: nowrap; }
+  table.t.tight td { padding: 1.05mm 1.7mm; }
+  .tbl-wrap.compact table.t { font-size: 7.9pt; }
+  .tbl-wrap.compact table.t td { padding: .8mm 1.6mm; }
+  .tbl-wrap.compact table.t th { padding: 1mm 1.6mm; }
+  .caption { font-size: 7.7pt; color: #6b7280; margin: -1.6mm 0 3.2mm; }
+
+  /* ---------- pills / badges ---------- */
+  .pill { display: inline-block; font-size: 7.2pt; font-weight: 600; padding: .5mm 2mm; border-radius: 10mm;
+    background: #ede9fe; color: #4c3bb5; border: 0.2mm solid #d5cbf5; white-space: nowrap; }
+  .pill.green { background: #dcfce7; color: #166534; border-color: #a7e3c1; }
+  .pill.amber { background: #fef3c7; color: #92400e; border-color: #f3d48b; }
+  .pill.rose { background: #ffe4e6; color: #9f1239; border-color: #fbb6c0; }
+  .pill.slate { background: #f1f5f9; color: #475569; border-color: #d7dee7; }
+
+  /* ---------- steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.2mm; margin: 2.2mm 0 3mm; }
+  .steps.three { grid-template-columns: repeat(3, 1fr); }
+  .steps.two { grid-template-columns: repeat(2, 1fr); }
+  .step { background: #fff; border: 0.3mm solid #ddd6f5; border-top: 1mm solid #7b6ae0; border-radius: 2.4mm;
+    padding: 2mm 2.2mm; font-size: 7.95pt; line-height: 1.4; break-inside: avoid; }
+  .step b { display: block; font-size: 8.4pt; color: #2e2367; margin-bottom: .6mm; }
+  .step .n { display: inline-flex; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: #6d5bd0; color: #fff;
+    font-size: 7.2pt; font-weight: 700; align-items: center; justify-content: center; margin-bottom: 1mm; }
+
+  /* ---------- architecture diagram ---------- */
+  .arch { border: 0.3mm solid #e0daf5; background: #fbfaff; border-radius: 3.4mm; padding: 3.6mm; margin: 2.6mm 0 2mm; break-inside: avoid; }
+  .arch-label { font-size: 7.2pt; letter-spacing: .1em; text-transform: uppercase; color: #7b6ae0; font-weight: 700; margin-bottom: 1mm; }
+  .arch-box { border-radius: 2.4mm; padding: 2.4mm 3mm; font-size: 8.1pt; line-height: 1.4; }
+  .arch-box b { display: block; font-size: 8.8pt; margin-bottom: .4mm; }
+  .arch-box.client { background: linear-gradient(135deg, #32227f, #6a55d4); color: #ede9ff; }
+  .arch-box.client b { color: #fff; }
+  .arch-box.api { background: #ede9fe; border: 0.3mm solid #c9bdf3; color: #2f245f; margin-top: 0; }
+  .arch-box.api b { color: #241b5e; }
+  .arch-box.svc { background: #fff; border: 0.3mm solid #dcd5f5; color: #374151; }
+  .arch-box.svc b { color: #32227f; }
+  .arch-box.data { background: #ecfdf5; border: 0.3mm solid #a7e3c9; color: #14532d; }
+  .arch-box.data b { color: #065f46; }
+  .arch-box.opt { background: #fffaf0; border: 0.3mm dashed #ecc987; color: #78350f; }
+  .arch-box.opt b { color: #92400e; }
+  .arch-arrow { text-align: center; font-size: 7.6pt; color: #7b6ae0; font-weight: 600; margin: 1.4mm 0; letter-spacing: .03em; }
+  .arch-cols { display: grid; gap: 2.4mm; margin-top: 2.4mm; }
+  .arch-cols.c3 { grid-template-columns: repeat(3, 1fr); }
+  .arch-cols.c4 { grid-template-columns: 1.25fr 1fr 1fr 1fr; }
+
+  /* ---------- TOC ---------- */
+  .toc-head { margin-bottom: 6mm; }
+  .toc-head .k { font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #6d5bd0; font-weight: 700; }
+  .toc-head h1 { font-size: 25pt; margin: 1.6mm 0 1.6mm; letter-spacing: -.3pt; }
+  .toc-head p { color: #4b5563; font-size: 9.8pt; max-width: 150mm; }
+  .toc { columns: 2; column-gap: 8mm; margin-top: 2mm; }
+  .toc-item { display: flex; gap: 2.6mm; break-inside: avoid; margin-bottom: 3.1mm; }
+  .toc-item .num { flex: none; width: 7.4mm; height: 7.4mm; border-radius: 2.2mm; background: #efeafd; color: #4c3bb5;
+    font-weight: 700; font-size: 8.4pt; display: flex; align-items: center; justify-content: center; }
+  .toc-item b { display: block; font-size: 9.3pt; color: #241b5e; }
+  .toc-item span { display: block; font-size: 7.9pt; color: #6b7280; line-height: 1.4; }
+  .toc-note { margin-top: 7mm; }
+
+  /* ---------- misc ---------- */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4mm; margin: 3mm 0 3.6mm; }
+  .kpi { background: #f6f4fe; border: 0.3mm solid #e0daf5; border-radius: 2.6mm; padding: 2.6mm 2mm; text-align: center; break-inside: avoid; }
+  .kpi b { display: block; font-size: 17pt; color: #3a2a8e; line-height: 1.1; }
+  .kpi span { display: block; font-size: 7.4pt; color: #5b6472; margin-top: .8mm; line-height: 1.3; }
+  .quote { border-left: 1.3mm solid #5eead4; background: #f0fdfa; padding: 2.8mm 3.6mm; border-radius: 0 2.4mm 2.4mm 0;
+    margin: 2.6mm 0 3.4mm; font-size: 9.6pt; color: #134e4a; break-inside: avoid; }
+  .twocol { column-count: 2; column-gap: 7mm; }
+  .twocol li { break-inside: avoid; }
+  dl.gloss { margin: 0; }
+  dl.gloss dt { font-weight: 700; color: #2e2367; margin-top: 2.2mm; font-size: 9.2pt; break-after: avoid; }
+  dl.gloss dd { margin: .3mm 0 0 0; padding-left: 0; color: #374151; font-size: 8.9pt; }
+  .gloss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+  .gloss-grid > div { break-inside: avoid; margin-bottom: 2.2mm; }
+  .gloss-grid b { display: block; color: #2e2367; font-size: 9.2pt; }
+  .gloss-grid span { font-size: 8.8pt; color: #374151; }
+  .end-mark { margin-top: 4mm; padding-top: 2.6mm; border-top: 0.4mm solid #e6e2f7; text-align: center; color: #6b7280; font-size: 8pt; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div class="c-top">
+    <div class="c-logo">LK</div>
+    <div>
+      <div class="c-kicker">Project Guide &middot; Plain-Language Edition</div>
+      <div class="c-brand">LIFEKEY</div>
+    </div>
+  </div>
+  <div class="c-body">
+    <span class="c-edition">Complete Handbook &middot; December 2026</span>
+    <div class="c-title">LIFEKEY</div>
+    <div class="c-sub">Your patient-owned, AI-powered lifelong medical memory.</div>
+    <div class="c-rule"></div>
+    <div class="c-desc">
+      Everything the project is and how it works, explained in everyday language: the people who use it,
+      the journey of a medical record, the architecture, every component, the AI models, the data it runs on,
+      how that data was prepared, the security model, and where the honest limits are.
+    </div>
+    <div class="c-chips">
+      <div class="c-chip"><b>16</b> sections</div>
+      <div class="c-chip"><b>39</b> screens</div>
+      <div class="c-chip"><b>21</b> API modules</div>
+      <div class="c-chip"><b>42</b> database tables</div>
+      <div class="c-chip"><b>101</b> automated tests</div>
+      <div class="c-chip"><b>0</b> trained-in-house AI models</div>
+    </div>
+  </div>
+  <div class="c-spacer"></div>
+  <div class="c-note">
+    <p>Educational demonstration built with synthetic data only. LIFEKEY is not medical advice, not a medical device, and not certified under HIPAA, GDPR, DPDP or ABDM. It does not connect to real ABDM/ABHA today.</p>
+    <div class="repo"><b>github.com/Mehaboobsania/LifeKey</b>Release 1297b5a &middot; full-stack working demo</div>
+  </div>
+</div>
+
+<!-- ============ CONTENTS ============ -->
+<div class="toc-head">
+  <div class="k">Start here</div>
+  <h1>What is inside this guide</h1>
+  <p>Written for anyone who wants to understand the whole project without a technical background. Every technical word is explained the first time it appears, and again in the glossary at the end. All facts match the code at release <b>1297b5a</b>.</p>
+</div>
+
+<div class="toc">
+  <div class="toc-item"><div class="num">1</div><div><b>LIFEKEY in one page</b><span>The problem, the big idea, what it is and what it is not.</span></div></div>
+  <div class="toc-item"><div class="num">2</div><div><b>Who uses it and what they can do</b><span>Six user roles and their main jobs, in a simple table.</span></div></div>
+  <div class="toc-item"><div class="num">3</div><div><b>The journey of one medical record</b><span>From a photo of a prescription to a safe, shareable memory.</span></div></div>
+  <div class="toc-item"><div class="num">4</div><div><b>How the system is put together</b><span>The architecture and the job of each layer, with a diagram.</span></div></div>
+  <div class="toc-item"><div class="num">5</div><div><b>Map of the project folders</b><span>Where every kind of file lives and why.</span></div></div>
+  <div class="toc-item"><div class="num">6</div><div><b>The AI models and engines</b><span>Every model, what it does, how big it is, where it runs and what it does not do.</span></div></div>
+  <div class="toc-item"><div class="num">7</div><div><b>The data: demo dataset and runtime data</b><span>What data is in the demo, how it was generated, and what the app stores when you use it.</span></div></div>
+  <div class="toc-item"><div class="num">8</div><div><b>Training: the honest answer</b><span>Why LIFEKEY trains nothing, how the system still gets to know a patient, and what real training would require.</span></div></div>
+  <div class="toc-item"><div class="num">9</div><div><b>Every component in detail</b><span>Backend modules, API groups, frontend building blocks, and all 42 database tables.</span></div></div>
+  <div class="toc-item"><div class="num">10</div><div><b>Features explained simply</b><span>Each feature, why it exists, how it works, and what the user sees.</span></div></div>
+  <div class="toc-item"><div class="num">11</div><div><b>Security, privacy and safety</b><span>What is protected today and what still needs hardening.</span></div></div>
+  <div class="toc-item"><div class="num">12</div><div><b>Running and publishing the app</b><span>Local startup, Docker, production overlay, environment settings.</span></div></div>
+  <div class="toc-item"><div class="num">13</div><div><b>How quality is checked</b><span>101 automated tests, frontend checks and live browser checks.</span></div></div>
+  <div class="toc-item"><div class="num">14</div><div><b>Honest limits and roadmap</b><span>What is real, what is demo, what is missing, and what comes next.</span></div></div>
+  <div class="toc-item"><div class="num">15</div><div><b>Plain-language glossary</b><span>Every technical term used in this guide, in one sentence each.</span></div></div>
+  <div class="toc-item"><div class="num">16</div><div><b>Quick reference sheet</b><span>Demo logins, emergency demo details, commands and links.</span></div></div>
+</div>
+
+<div class="callout toc-note">
+  <b class="tag">How to read this guide</b>
+  <p><b>Short on time?</b> Read sections 1, 2 and 3 to understand what LIFEKEY does. Read section 6 if you only care about the AI models, and section 8 if you care about training data. Sections 9 to 12 are the reference material you can dip into.</p>
+  <p class="small" style="margin-top:1.4mm">Demo data in this project is synthetic (invented for demonstration). Nothing in this guide describes real patients, real hospitals or a certified medical product.</p>
+</div>
+
+<!-- ============ 1 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">1</div>
+    <div>
+      <h1>LIFEKEY in one page</h1>
+      <div class="sub">The problem, the big idea, and an honest statement of what the project is and is not.</div>
+    </div>
+  </div>
+
+  <p class="lead">LIFEKEY is a working web application that acts as a <b>lifelong, patient-owned medical memory</b>. It collects a person's medical papers &mdash; prescriptions, lab reports, discharge summaries, doctor's notes &mdash; reads them, turns them into organised facts, and keeps those facts together over a lifetime. The patient decides who can see what, including doctors, family, caregivers and emergency responders.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The everyday problem</h3>
+      <ul>
+        <li>Medical records are scattered across paper slips, PDFs, phone photos, different hospitals, labs and cities.</li>
+        <li>Patients forget the name or dose of a medicine, or which medicine caused a rash three years ago.</li>
+        <li>Doctors often see only a small slice of the history, and only when the patient remembers to bring it.</li>
+        <li>In an emergency, a patient may be unconscious or unable to explain their allergies or regular medicines.</li>
+        <li>Reports are written in one language, while the patient speaks another; results are phrased in clinical shorthand.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The LIFEKEY idea</h3>
+      <ul>
+        <li><b>Bring records in any form:</b> upload a PDF or photo, or import from a demo lab or hospital source.</li>
+        <li><b>Turn paper into organised memory:</b> read the text, extract medicines, tests, allergies, conditions and dates, then let a human confirm each fact.</li>
+        <li><b>Keep proof:</b> every fact remembers where it came from, and conflicting values are shown side by side instead of being silently merged.</li>
+        <li><b>Ask in your own words:</b> a question-and-answer assistant answers only from the patient's own authorised records, with citations.</li>
+        <li><b>Share by consent:</b> time-limited, revocable permissions for doctors, family and caregivers.</li>
+        <li><b>Be safe in an emergency:</b> a QR code, a patient code plus a personal PIN, or a printable emergency card gives responders essential information and tells the patient afterwards.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><b>6</b><span>user roles</span></div>
+    <div class="kpi"><b>39</b><span>web pages</span></div>
+    <div class="kpi"><b>21</b><span>API modules</span></div>
+    <div class="kpi"><b>148</b><span>REST endpoints + 1 live socket</span></div>
+    <div class="kpi"><b>42</b><span>database tables</span></div>
+  </div>
+
+  <h2>What LIFEKEY is, and what it is not</h2>
+  <div class="grid2">
+    <div class="callout ok" style="margin-top:0">
+      <b class="tag">What it genuinely is</b>
+      <ul style="margin-bottom:0">
+        <li>A <b>real, full-stack application</b>: browser interface, server, database, file storage, automated tests and deployment files.</li>
+        <li><b>Working end to end</b>: accounts, document upload and reading, extraction, timeline, conflicts, Q&amp;A, multilingual consultations, sharing, emergency access, exports and administration all function.</li>
+        <li><b>Runs offline for AI</b>: on the demo machine, real local OCR, speech-to-text and translation models are installed and used. No cloud key is required for those.</li>
+        <li><b>Honest by design</b>: when an engine is missing, the app says so instead of inventing text, translations or answers.</li>
+      </ul>
+    </div>
+    <div class="callout rose" style="margin-top:0">
+      <b class="tag">What it is not</b>
+      <ul style="margin-bottom:0">
+        <li><b>Not medical advice or a diagnosis tool.</b> It organises a person's own records and never tells them what disease they have or what to take.</li>
+        <li><b>Not a certified medical product.</b> No clinical validation, regulatory clearance, or HIPAA / GDPR / DPDP / ABDM certification.</li>
+        <li><b>Not connected to real ABDM/ABHA.</b> The government health-records integration is a clearly labelled sandbox mock.</li>
+        <li><b>Not for real patient data yet.</b> The demo, the seed and this guide all use synthetic (invented) data only.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b class="tag">One sentence to remember</b>
+    <p style="margin-bottom:0">LIFEKEY is a demonstration of how a patient could own a single, trustworthy, multilingual medical memory for life &mdash; built as a genuine, tested product with honest limits, not a slideware mock.</p>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">2</div>
+    <div>
+      <h1>Who uses it, and what they can do</h1>
+      <div class="sub">Six roles. Every rule below is enforced by the server, not just hidden in the screen.</div>
+    </div>
+  </div>
+
+  <p class="lead">A <b>role</b> is the label attached to an account that decides what that person is allowed to do. One of the core promises of LIFEKEY is that a screen never decides security: even if someone typed a hidden web address by hand, the server would refuse. For example, an administrator can manage accounts but has <b>no automatic right</b> to read anyone's medical records.</p>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:17%">Role</th><th style="width:22%">Who this is</th><th style="width:32%">What they can do</th><th style="width:29%">What they cannot do</th></tr></thead>
+      <tbody>
+        <tr><td><b>Patient</b><br><span class="small">patient@lifekey.demo</span></td><td>The owner of the medical memory</td><td>Upload and review documents; see timeline, memory and conflicts; ask the AI assistant; hold consultations; set the emergency PIN and QR; grant, limit and revoke sharing; export or request deletion of their data; read the access history.</td><td>See another patient's records. The patient is the single centre of authority for their own data.</td></tr>
+        <tr><td><b>Doctor</b><br><span class="small">doctor@lifekey.demo</span></td><td>A clinician with a verified profile</td><td>See only patients who have granted an active consent; read those records and context briefs; add clinical notes and prescriptions; share a consultation summary into the patient's memory.</td><td>Open a patient without consent, or keep access after it is revoked or expires. Self-registered doctors start inactive until an admin verifies them.</td></tr>
+        <tr><td><b>Family member</b><br><span class="small">family@lifekey.demo</span></td><td>A relative invited by the patient</td><td>See the linked patient's shared slice only: for example timeline, medicines, appointments and allergies. Accept or revoke an invitation.</td><td>See the whole record, documents or private notes. Family access is never unrestricted.</td></tr>
+        <tr><td><b>Caregiver</b><br><span class="small">caregiver@lifekey.demo</span></td><td>A person helping with day-to-day care</td><td>See only the linked patient's shared slice: typically medicines and appointments, plus care tasks.</td><td>Browse other records or other patients.</td></tr>
+        <tr><td><b>Emergency medical professional</b><br><span class="small">emergency@lifekey.demo</span></td><td>A responder or emergency clinician with an account</td><td>Find a patient by phone, patient code or name plus date of birth; request time-limited (15 minute) access with a written reason; view the restricted emergency profile.</td><td>See medical data before a reasoned request is accepted; browse records freely; keep access after 15 minutes or after the patient revokes it. Every lookup is logged.</td></tr>
+        <tr><td><b>Administrator</b><br><span class="small">admin@lifekey.demo</span></td><td>System operator</td><td>List users and activate or deactivate accounts (including verifying pending doctors and emergency professionals); view system health, security events, non-secret integration settings; create the first admin from the command line.</td><td>Read any patient's medical records automatically, see secret keys, or register as administrator from the public sign-up page.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3>One account, one role</h3>
+      <p>Each demo account has a single role. In production-style mode, <b>patient, family and caregiver</b> sign-ups become active immediately, while <b>doctor and emergency</b> sign-ups are created inactive and wait for an administrator to verify them.</p>
+    </div>
+    <div class="card">
+      <h3>Consent is the gate</h3>
+      <p>A doctor or relative can have an account and still see nothing until the patient grants a <b>consent</b>: a permission with a purpose, a set of allowed topics, optionally specific records, and optionally an end date. It can be withdrawn at any moment.</p>
+    </div>
+    <div class="card">
+      <h3>Emergency is a separate door</h3>
+      <p>Emergency access does not need prior consent, because an unconscious patient cannot grant one. Instead it is limited to a minimal emergency profile, expires in 15 minutes, requires a reason, notifies the patient, and can be revoked afterwards.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b class="tag">The demo accounts</b>
+    <p style="margin-bottom:0">All six demo accounts share the password <b>LifekeyDemo123!</b> and use the addresses patient@, doctor@, family@, caregiver@, emergency@ and admin@<b>lifekey.demo</b>. The demo patient is a fictional woman called Ananya Sharma. A quick-reference card with every demo value is in section 16.</p>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">3</div>
+    <div>
+      <h1>The journey of one medical record</h1>
+      <div class="sub">How a photographed prescription becomes verified, shareable medical memory &mdash; and every checkpoint on the way.</div>
+    </div>
+  </div>
+
+  <p class="lead">This is the heart of LIFEKEY. Follow one prescription from the moment a patient uploads it to the moment a doctor sees it, an AI assistant answers a question about it, or an emergency responder relies on it. The same route applies to lab reports, discharge summaries and any other supported document.</p>
+
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Upload</b>The patient picks a PDF, JPG or PNG (up to 25 MB by default) or imports from a supported source.</div>
+    <div class="step"><span class="n">2</span><b>Check and store the original</b>The file's type, size and real content signature are checked. The original is stored safely and fingerprinted with SHA-256 so duplicates can be spotted later.</div>
+    <div class="step"><span class="n">3</span><b>Read the text</b>Text-based PDFs are read directly. Scans and photos go to a real OCR engine (RapidOCR), with PDF pages turned into images first if needed.</div>
+    <div class="step"><span class="n">4</span><b>Recognise the document</b>A rule-based classifier decides whether it looks like a prescription, a lab report, a discharge summary and so on, with a confidence level.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">5</span><b>Extract candidate facts</b>Deterministic patterns pull out medicine names and doses, lab tests and values, dates, doctors, hospitals, allergies and conditions &mdash; each with the original phrase and page as evidence.</div>
+    <div class="step"><span class="n">6</span><b>Human review</b>Extracted facts are only suggestions at this point. The patient (or an authorised reviewer) confirms, corrects or rejects each one.</div>
+    <div class="step"><span class="n">7</span><b>Integrity check</b>An automated rule engine looks for duplicates, unit mismatches, dosage differences and date clashes. Suspicious findings become conflict cards with both sources preserved.</div>
+    <div class="step"><span class="n">8</span><b>Memory and timeline</b>Verified facts feed the timeline, the structured clinical records (medicines, allergies, conditions, labs, appointments) and a knowledge graph linking related items.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">9</span><b>Ask and consult</b>The patient can ask questions in plain language and get answers grounded in their own records, or run a multilingual consultation that produces a plain-language draft summary.</div>
+    <div class="step"><span class="n">10</span><b>Share with consent</b>The patient grants a doctor, family member or caregiver a scoped, expiring, revocable view &mdash; or creates a one-off sharing link.</div>
+    <div class="step"><span class="n">11</span><b>Emergency readiness</b>A QR code, the patient code plus a personal PIN, and a printable card let responders see only essential warnings and medicines for 15 minutes.</div>
+    <div class="step"><span class="n">12</span><b>Everything is logged</b>Uploads, reviews, grants, views, revocations, exports and emergency lookups leave an audit trail the patient can read.</div>
+  </div>
+
+  <h2>Why each checkpoint matters</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Checkpoint</th><th style="width:39%">What goes wrong without it</th><th style="width:39%">What LIFEKEY does instead</th></tr></thead>
+      <tbody>
+        <tr><td><b>Content validation</b></td><td>Someone uploads a renamed program or an enormous file, or an empty scan.</td><td>Checks the extension, declared type, size and the first bytes of the file; refuses mismatches with a clear message.</td></tr>
+        <tr><td><b>Original preserved</b></td><td>An automated reading changes or loses the source document.</td><td>The untouched original is kept, fingerprinted and downloadable by the patient; extracted facts never overwrite it.</td></tr>
+        <tr><td><b>Honest OCR</b></td><td>A system "guesses" text from a blurry photo, producing dangerously wrong facts.</td><td>If no OCR engine is installed or nothing readable is found, the document is marked <i>needs review</i>; no text is invented.</td></tr>
+        <tr><td><b>Human review</b></td><td>An automated extractor is treated as infallible.</td><td>Facts start unverified. Only confirmed facts count as verified memory; patient-reported items are labelled as such.</td></tr>
+        <tr><td><b>Conflict cards</b></td><td>Two reports give different values for the same test on the same day and one silently wins.</td><td>Both values, sources and dates are kept side by side; the patient chooses a resolution and the reasoning is recorded.</td></tr>
+        <tr><td><b>Provenance</b></td><td>Nobody can tell where a fact came from.</td><td>Every fact, event and document keeps source type, document, date, evidence phrase, page and verification status.</td></tr>
+        <tr><td><b>Audit trail</b></td><td>Access happens without the patient knowing.</td><td>Access, grants, emergency sessions, lookups and exports are recorded and shown to the patient.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What happens when an engine is missing</h2>
+  <p>LIFEKEY is built to degrade honestly, never to pretend. If a local AI extra is not installed and no cloud key is configured, the application continues to work and tells the user exactly what is and is not available. The Settings screen and the public capabilities endpoint show the true state of every engine.</p>
+  <div class="grid3">
+    <div class="card"><h3>No OCR engine</h3><p>Text PDFs still work through the PDF reader. Image-only files are accepted but marked <i>needs review</i> with an explanation, rather than receiving made-up text.</p></div>
+    <div class="card"><h3>No speech engine</h3><p>The user can still type. Transcribing audio requires an installed speech engine or a configured cloud provider; otherwise it is reported unavailable. The browser's own microphone dictation may still work.</p></div>
+    <div class="card"><h3>No translation engine</h3><p>The original text is returned unchanged with the provider marked <i>unavailable</i>. Romanised input such as "naaku thala noppi" is flagged as uncertain instead of being given a fake translation.</p></div>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">4</div>
+    <div>
+      <h1>How the system is put together</h1>
+      <div class="sub">The architecture in plain words, one diagram, and the technology behind each layer.</div>
+    </div>
+  </div>
+
+  <p class="lead">The easiest way to understand LIFEKEY's architecture is a <b>clinic reception desk</b>. The <i>front desk</i> (the website in your browser) only shows things and takes requests. The <i>staff behind the counter</i> (the server) decide whether you are allowed to do something, fetch the right papers, consult specialists and write everything in the register. The <i>records room</i> (database and file storage) remembers everything safely. Nobody is allowed to walk straight into the records room.</p>
+
+  <div class="arch">
+    <div class="arch-label">Layer 1 &mdash; What the person sees (runs in the browser)</div>
+    <div class="arch-box client"><b>Next.js 14 web app &middot; React 18 &middot; TypeScript &middot; Tailwind CSS</b>
+      39 screens for patients, doctors, family, caregivers, emergency responders and administrators. Holds the visual layout, eight-language interface text, accessibility controls, and the QR code image generator. Never trusted for security decisions.</div>
+    <div class="arch-arrow">&#9660;&nbsp; HTTPS &middot; REST requests with a signed login token (JWT) &middot; one live WebSocket for consultations &nbsp;&#9660;</div>
+    <div class="arch-label">Layer 2 &mdash; The gatekeeper and coordinator</div>
+    <div class="arch-box api"><b>FastAPI server &middot; Python 3.11 &middot; 21 API modules (148 REST endpoints + 1 WebSocket)</b>
+      Checks who is calling, which role they hold, whether the patient consented or an emergency session is active, validates every input, attaches security headers, limits request rates, records audit events, and returns a safe error instead of leaking internals.</div>
+    <div class="arch-cols c4">
+      <div class="arch-box svc"><b>Domain services</b>Auth and tokens, documents, integrity engine, provenance, memory, consent, consultation, emergency access, briefs, completeness, export, notifications, capabilities, seed.</div>
+      <div class="arch-box svc"><b>AI &amp; language engines</b>Document reading (OCR), classification and extraction, speech-to-text, translation, embeddings, retrieval-augmented answering, optional cloud LLMs.</div>
+      <div class="arch-box svc"><b>Integrations</b>ABDM sandbox mock, FHIR-style export, demo lab provider, email import, mailer (SMTP or local outbox). All use adapter seams for real providers later.</div>
+      <div class="arch-box svc"><b>Shared core</b>Settings, database sessions, hashing and tokens, role checks, audit writer, rate limiter.</div>
+    </div>
+    <div class="arch-arrow">&#9660;&nbsp; SQLAlchemy 2.0 data access &middot; local file helpers &nbsp;&#9660;</div>
+    <div class="arch-cols c4">
+      <div class="arch-box data"><b>Relational database</b>SQLite file by default; PostgreSQL 16 in Docker/production. 42 tables, 8 versioned migrations.</div>
+      <div class="arch-box data"><b>Secure file storage</b>Original uploads, generated documents and exports with random names, hash fingerprints and optional encryption at rest.</div>
+      <div class="arch-box data"><b>Local model cache</b>Downloaded once, then reusable offline: RapidOCR models, Whisper small, NLLB-200 distilled.</div>
+      <div class="arch-box opt"><b>Optional extras</b>Redis for shared rate limiting, background jobs, S3-compatible storage adapter, cloud AI/speech/translation keys.</div>
+    </div>
+  </div>
+  <p class="caption">Figure 1 &mdash; LIFEKEY's layered architecture. Each layer only talks to its neighbour: screens call the API, the API calls services and engines, and services are the only code that touches the database and files.</p>
+
+  <h2>What happens when a patient asks the AI assistant a question</h2>
+  <p>One click passes through the whole architecture. This is the clearest way to see how the pieces cooperate:</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>The screen sends the question</b>The chat page sends the question and the conversation history to the server, with the patient's signed login token attached.</div>
+    <div class="step"><span class="n">2</span><b>The gatekeeper checks identity</b>The server verifies the token, finds the user and role, and confirms the account is active.</div>
+    <div class="step"><span class="n">3</span><b>Access rules are applied</b>Only records the caller is allowed to see are gathered: for a patient, their own records; for a doctor, only records covered by an active consent.</div>
+    <div class="step"><span class="n">4</span><b>Relevant evidence is retrieved</b>The question is matched against the allowed records using keyword overlap and vector similarity. The top few passages become the evidence pack.</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">5</span><b>An answer is built from evidence</b>In the default local mode, the answer is assembled directly from the retrieved sentences, with citations. If an external language model is configured, it receives the same evidence and must cite it.</div>
+    <div class="step"><span class="n">6</span><b>Honesty checks</b>If the records do not contain an answer, the reply says "not documented in your records" instead of guessing. It never gives a diagnosis or prescribes treatment.</div>
+    <div class="step"><span class="n">7</span><b>It is saved and logged</b>The conversation and answer are stored for the user, and an audit event records the activity.</div>
+    <div class="step"><span class="n">8</span><b>The screen shows the reply</b>The answer appears with its source labels. The user can attach a correction note, which is stored and audited but never silently edits the medical record.</div>
+  </div>
+
+  <h2>The technology stack</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:17%">Layer</th><th style="width:43%">Technologies used</th><th style="width:40%">Why this choice</th></tr></thead>
+      <tbody>
+        <tr><td><b>Frontend</b></td><td>Next.js 14.2 (App Router), React 18.3, TypeScript 5.7, Tailwind CSS 3.4, <code>qrcode</code> library; browser Web Speech API and speech synthesis</td><td>Fast, accessible, responsive screens with no heavy UI framework; QR code images are generated directly in the browser.</td></tr>
+        <tr><td><b>Backend</b></td><td>Python 3.11, FastAPI 0.115, Uvicorn, Pydantic v2 and pydantic-settings</td><td>Clear typed request validation, automatic API documentation, easy WebSocket support, strong ecosystem for AI and PDF work.</td></tr>
+        <tr><td><b>Database</b></td><td>SQLAlchemy 2.0 with Alembic migrations; SQLite by default, PostgreSQL 16 (psycopg 3) via Docker</td><td>Zero-setup local demo in a single file, with a smooth path to a production-grade database.</td></tr>
+        <tr><td><b>Security</b></td><td>PyJWT (HS256), bcrypt (cost 12), <code>cryptography</code> Fernet encryption, <code>itsdangerous</code>, <code>email-validator</code></td><td>Industry-standard password hashing, signed login tokens, optional encryption of files at rest.</td></tr>
+        <tr><td><b>Documents</b></td><td><code>pypdf</code> 5.9 (embedded PDF text), Pillow, <code>reportlab</code> (PDF generation: emergency cards, briefs, exports, demo documents), <code>python-multipart</code></td><td>Reliable reading and writing of PDFs and images with minimal dependencies.</td></tr>
+        <tr><td><b>Real local AI</b><br><span class="pill green">installed on demo machine</span></td><td><code>rapidocr-onnxruntime</code> + <code>pypdfium2</code> for OCR and PDF page images; <code>faster-whisper</code> (Whisper small, CPU, int8) for speech; <code>torch</code>, <code>transformers</code>, <code>sentencepiece</code>, <code>accelerate</code> for NLLB-200 translation</td><td>Genuine recognition, transcription and translation without sending data to a cloud service; after a one-time download, they run offline.</td></tr>
+        <tr><td><b>Optional cloud AI</b></td><td>OpenAI or Anthropic language models; local Ollama-compatible model; Azure Speech; OpenAI / Azure / Google translation; OpenAI embeddings</td><td>Used only when keys are explicitly configured. Never required for the demo.</td></tr>
+        <tr><td><b>Infrastructure</b></td><td>Docker, Docker Compose (dev and production overlay), Caddy for automatic HTTPS, Redis 7 (optional), Celery-compatible job settings, S3 adapter seam</td><td>One-command local run; a production path that removes synthetic seeding, protects the database and terminates TLS.</td></tr>
+        <tr><td><b>Quality</b></td><td>pytest 8 with pytest-asyncio and FastAPI TestClient; TypeScript compiler and production build for the frontend</td><td>101 backend tests plus static type checks and a real production build.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Five rules the architecture follows</h2>
+  <div class="grid2">
+    <div class="card"><h3>1. The server is the guard</h3><p>Every protected action re-checks role, ownership, consent scope and expiry on the server. Hiding a button is only a convenience; it is never the protection.</p></div>
+    <div class="card"><h3>2. Nothing is silently verified</h3><p>Machine-extracted facts wait for human confirmation. Conflicts are never auto-overwritten. The original document and original wording are always preserved.</p></div>
+    <div class="card"><h3>3. Fallbacks tell the truth</h3><p>No OCR &rarr; no invented text. No language model &rarr; grounded retrieval. No translator &rarr; the original text plus an "unavailable" status. ABDM is always marked demo.</p></div>
+    <div class="card"><h3>4. Evidence is append-only</h3><p>Audit events, provenance rows and conflict resolutions record who did what and when. Later changes add a new record instead of erasing history.</p></div>
+    <div class="card"><h3>5. Slow work must not corrupt data</h3><p>Heavy model work runs before database writes, SQLite waits patiently for locks, and model warm-up happens in the background at startup, so requests do not fail under load.</p></div>
+    <div class="card"><h3>Bonus: errors are safe</h3><p>Unexpected errors are logged on the server; the browser receives a generic, friendly message with correct security headers, never a private stack trace.</p></div>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">5</div>
+    <div>
+      <h1>Map of the project folders</h1>
+      <div class="sub">A tour of the repository so you know where everything lives.</div>
+    </div>
+  </div>
+
+  <p class="lead">The project is split into two applications that talk over HTTP: <code>frontend</code> (what you see) and <code>backend</code> (what does the work). Everything else is supporting material: database migrations, tests, scripts, documentation, deployment files and generated storage.</p>
+
+  <div class="grid2" style="grid-template-columns: 1.18fr .82fr; align-items:start">
+    <div class="card" style="background:#241b5e; border-color:#241b5e; color:#dcd6fb; font-family:Consolas,'Cascadia Mono',monospace; font-size:7.55pt; line-height:1.52; padding:3.4mm 4mm">
+      <div style="color:#9d8ff5; font-weight:700; margin-bottom:1.4mm">LIFEKEY/</div>
+      <div>&#9500;&#9472; <b style="color:#fff">frontend/</b> &nbsp;Next.js 14 web app</div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/ &nbsp;<span style="color:#a5b4fc">39 pages: public, patient, doctor, family, caregiver, admin, emergency</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; components/ &nbsp;<span style="color:#a5b4fc">AppShell, RequireAuth, ui.tsx (buttons, cards, fields)</span></div>
+      <div>&#9474;&nbsp; &#9492;&#9472; lib/ &nbsp;<span style="color:#a5b4fc">api.ts, auth.tsx, i18n.tsx, a11y.tsx, format.ts, usePatient.ts</span></div>
+      <div>&#9500;&#9472; <b style="color:#fff">backend/</b> &nbsp;FastAPI server</div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/main.py &nbsp;<span style="color:#a5b4fc">app setup, middleware, startup warm-up, router list</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/core/ &nbsp;<span style="color:#a5b4fc">config, db, security, rbac, audit, ratelimit</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/models/ &nbsp;<span style="color:#a5b4fc">42 database table definitions</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/schemas/ &nbsp;<span style="color:#a5b4fc">request and response shapes</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/api/routers/ &nbsp;<span style="color:#a5b4fc">21 API modules</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/services/ &nbsp;<span style="color:#a5b4fc">17 domain-logic modules</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/ai/ &nbsp;<span style="color:#a5b4fc">provider, rag.py, embeddings.py</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/document_processing/ &nbsp;<span style="color:#a5b4fc">ocr, classifier, extractor, storage</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/speech/ &nbsp;<span style="color:#a5b4fc">languages, translation, speech_providers</span></div>
+      <div>&#9474;&nbsp; &#9500;&#9472; app/integrations/ &nbsp;<span style="color:#a5b4fc">abdm, fhir, lab, email, mailer</span></div>
+      <div>&#9474;&nbsp; &#9492;&#9472; requirements*.txt, Dockerfile</div>
+      <div>&#9500;&#9472; <b style="color:#fff">migrations/</b> &nbsp;Alembic database versions (8 revisions)</div>
+      <div>&#9500;&#9472; <b style="color:#fff">tests/backend/</b> &nbsp;15 test files, 101 tests</div>
+      <div>&#9500;&#9472; <b style="color:#fff">scripts/</b> &nbsp;start, setup-local-ai, start-docker, migrate, seed, run-tests, make-zip</div>
+      <div>&#9500;&#9472; <b style="color:#fff">docs/</b> &nbsp;ARCHITECTURE.md, SECURITY.md, DEPLOYMENT.md, project-guide/</div>
+      <div>&#9500;&#9472; database/ &nbsp;<span style="color:#a5b4fc">schema.sql reference</span></div>
+      <div>&#9500;&#9472; deploy/ &nbsp;<span style="color:#a5b4fc">Caddyfile for automatic HTTPS</span></div>
+      <div>&#9500;&#9472; ai-services/, document-processing/, speech-services/ &nbsp;<span style="color:#a5b4fc">notes and READMEs</span></div>
+      <div>&#9500;&#9472; docker-compose.yml, docker-compose.production.yml, .env.example, start.bat, README.md, LICENSE</div>
+      <div>&#9492;&#9472; <b style="color:#fff">storage/</b> &nbsp;<span style="color:#a5b4fc">runtime only, ignored by git: lifekey.db, files/, outbox/, logs/</span></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:3mm">
+        <h3>Frontend, in one paragraph</h3>
+        <p>A Next.js application using the App Router. Each screen is a folder with a <code>page.tsx</code> file. Shared behaviour lives in <code>lib</code> (API calls, login state, eight languages, accessibility, formatting) and <code>components</code> (the role-aware navigation shell, the auth guard, and reusable interface pieces).</p>
+      </div>
+      <div class="card" style="margin-bottom:3mm">
+        <h3>Backend, in one paragraph</h3>
+        <p>An <code>app</code> package with a clean separation: <code>core</code> holds cross-cutting helpers, <code>api/routers</code> defines web addresses, <code>services</code> holds the business rules, and four specialist folders (<code>ai</code>, <code>document_processing</code>, <code>speech</code>, <code>integrations</code>) hold the engines. Routers never contain heavy logic; services never format responses.</p>
+      </div>
+      <div class="card">
+        <h3>Not in git</h3>
+        <p><code>storage/</code> is created at runtime. It holds the SQLite database, uploaded files, emails written to the local outbox, and log files. Keeping it out of version control prevents demo data and any future real data from being published by mistake.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Supporting folders you might wonder about</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Folder</th><th>What it contains and why it exists</th></tr></thead>
+      <tbody>
+        <tr><td><code>migrations/</code></td><td>Alembic configuration and eight versioned database revisions, so an existing database can be upgraded safely step by step instead of being recreated.</td></tr>
+        <tr><td><code>database/</code></td><td>A human-readable <code>schema.sql</code> reference plus notes. The live source of truth is the SQLAlchemy models and Alembic revisions.</td></tr>
+        <tr><td><code>deploy/</code></td><td>Caddy web-server configuration that automatically obtains and renews HTTPS certificates and forwards requests to the frontend and API.</td></tr>
+        <tr><td><code>ai-services/</code>, <code>document-processing/</code>, <code>speech-services/</code></td><td>Short explanatory READMEs describing the optional local AI engines and how to enable them. The working code lives inside <code>backend/app</code>.</td></tr>
+        <tr><td><code>scripts/</code></td><td>PowerShell helpers for one-command setup and operations on Windows: start the app, install local AI, start Docker, migrate the database, seed demo data, run tests, and build a release ZIP.</td></tr>
+        <tr><td><code>docs/project-guide/</code></td><td>This guide in its editable source form (HTML plus a small build script), alongside the generated PDF in <code>docs/</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">6</div>
+    <div>
+      <h1>The AI models and engines</h1>
+      <div class="sub">Every "thinking" part of LIFEKEY: what it is, what it runs on, and what happens when it is absent.</div>
+    </div>
+  </div>
+
+  <p class="lead">People often use "AI" as one word for many different jobs. In LIFEKEY there are <b>ten distinct jobs</b>, and they are done by different tools. Three jobs use real pretrained neural networks (OCR, speech recognition, translation). One uses a simple mathematical text fingerprint (embeddings). Several are deliberately hand-written rules because rules are predictable, explainable and safer for medical facts. None of the models were trained by LIFEKEY.</p>
+
+  <div class="tbl-wrap compact">
+    <table class="t">
+      <thead><tr><th style="width:15%">Job</th><th style="width:29%">Engine or model used</th><th style="width:21%">Size &amp; where it runs</th><th style="width:13%">Works offline?</th><th style="width:22%">If it is missing</th></tr></thead>
+      <tbody>
+        <tr><td><b>Read text from digital PDFs</b></td><td><code>pypdf</code> PDF text reader &mdash; no AI model, just a reliable document parser</td><td>Python library, tiny, CPU in the backend</td><td><span class="pill green">Yes</span></td><td>Nothing to degrade; digital PDFs are the most reliable input.</td></tr>
+        <tr><td><b>Read text from photos and scanned PDFs</b></td><td><b>RapidOCR</b> (PP-OCR family ONNX models, bundled in the package) with <b>pypdfium2</b> turning PDF pages into images. Optional alternates: EasyOCR, Tesseract, PaddleOCR</td><td>Models ship inside the RapidOCR package; CPU; a few hundred MB installed</td><td><span class="pill green">Yes</span> after one-time install</td><td>Image-only files are accepted but marked <i>needs review</i>; no text is invented. Digital PDFs still work.</td></tr>
+        <tr><td><b>Recognise the document type</b></td><td>Hand-written rule classifier (prescription, lab report, discharge summary, and so on) with a confidence score</td><td>Plain Python code; always present</td><td><span class="pill green">Yes</span></td><td>Never missing; deliberately explainable.</td></tr>
+        <tr><td><b>Pull out facts</b> (medicines, doses, tests, dates)</td><td>Deterministic pattern extractor. Every fact keeps its original phrase and page as evidence</td><td>Plain Python code; always present</td><td><span class="pill green">Yes</span></td><td>Never missing. Unusual layouts are simply left for the human to add or correct during review.</td></tr>
+        <tr><td><b>Turn speech into text</b></td><td><b>faster-whisper</b> running OpenAI's <b>Whisper "small"</b> model (default; configurable from tiny up to large-v3) via the CTranslate2 engine. Optional cloud: OpenAI, Azure</td><td>About 244 million parameters, roughly 0.5 GB download; CPU, 8-bit integer math</td><td><span class="pill green">Yes</span> after the model is downloaded once</td><td>Audio upload reports speech as unavailable. Typing always works; browser microphone dictation may still work.</td></tr>
+        <tr><td><b>Translate between languages</b></td><td><b>Meta NLLB-200 distilled 600M</b> (<code>facebook/nllb-200-distilled-600M</code>) through PyTorch and Transformers. Optional: Argos Translate, Azure, Google, OpenAI</td><td>About 600 million parameters, roughly 2.4 GB weights; CPU; loaded in the background at startup</td><td><span class="pill green">Yes</span> after the model is downloaded once</td><td>The original text is returned with provider <i>unavailable</i>. Romanised words in Indian languages are flagged uncertain rather than guessed.</td></tr>
+        <tr><td><b>Find relevant passages</b> (semantic search)</td><td>Local text fingerprint: each word is hashed into one of 256 numbered slots and the result is normalised. Combined with keyword matching. Optional: OpenAI embeddings</td><td>256-number vector per text; pure Python; instant</td><td><span class="pill green">Yes</span></td><td>Never missing; degrades to keyword matching alone if needed.</td></tr>
+        <tr><td><b>Answer questions about records</b></td><td>Default: <b>local grounded retrieval</b> &mdash; the reply is assembled from the retrieved sentences, with citations, and no generative model is used. Optional: OpenAI, Anthropic, or a local Ollama-style model</td><td>Default mode has no model file; retrieval looks at the top 6 passages</td><td><span class="pill green">Yes</span></td><td>Never missing; the local mode is the default and is honest about gaps.</td></tr>
+        <tr><td><b>Read answers aloud</b></td><td>The browser's built-in speech synthesis (on the user's device)</td><td>Runs in the browser</td><td><span class="pill amber">Device dependent</span></td><td>Text remains on screen; the listen button simply has no voice.</td></tr>
+        <tr><td><b>Draft a plain-language consultation summary</b></td><td>Template-based generator that turns confirmed turns, translations and structured buckets into readable sentences in the patient's language plus English. No generative model needed</td><td>Plain Python; always present</td><td><span class="pill green">Yes</span></td><td>Never missing; it states honestly when the consultation has no recorded content yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 1 &mdash; The ten "thinking" jobs in LIFEKEY. The core pipeline also uses one more recognition step: the speech-to-text model can be used both for uploaded audio and, through the browser, for live dictation.</p>
+
+  <h2>The three real neural models at a glance</h2>
+  <div class="grid3">
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">RapidOCR (ONNX)</h3>
+      <p><b>Job:</b> read printed text from images and scanned PDF pages.</p>
+      <p><b>What it is:</b> an OCR pipeline built from the PP-OCR family of models: one model finds text boxes in the image, another recognises the characters in each box. The pretrained models are small ONNX files shipped inside the Python package, so nothing needs downloading.</p>
+      <p><b>Strengths:</b> printed forms, reports and prescriptions; fast on a normal CPU; works fully offline.</p>
+      <p><b>Limits:</b> messy handwriting, crumpled or dim photos, unusual fonts and Indic-script accuracy are weaker than cloud OCR. EasyOCR (better for some Indic scripts) is an optional adapter that downloads its models on first use.</p>
+    </div>
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">Whisper "small" via faster-whisper</h3>
+      <p><b>Job:</b> turn recorded or dictated speech into text in the spoken language.</p>
+      <p><b>What it is:</b> OpenAI's open Whisper speech model, re-implemented by the faster-whisper project on the CTranslate2 engine. The default is the "small" size (about 244 million parameters); the tiny, base, medium and large-v3 sizes can be chosen by configuration.</p>
+      <p><b>Strengths:</b> multilingual speech recognition, runs on CPU with 8-bit integer maths, downloads once and then needs no internet.</p>
+      <p><b>Limits:</b> noisy surroundings, overlapping speakers and strong accents reduce accuracy; medical drug names are not guaranteed; the output is a draft the user can correct, not a certified transcript.</p>
+    </div>
+    <div class="card">
+      <span class="pill green">Installed here</span>
+      <h3 style="margin-top:1.6mm">Meta NLLB-200 distilled 600M</h3>
+      <p><b>Job:</b> translate speech and text between English and Indian languages in consultations.</p>
+      <p><b>What it is:</b> a 600-million-parameter distilled version of Meta's No Language Left Behind model, which covers 200 languages. LIFEKEY uses it with standard FLORES-200 language codes (for example Telugu is <code>tel_Telu</code>).</p>
+      <p><b>Strengths:</b> one model covers all supported languages, works offline once the roughly 2.4 GB weights are cached, and handles native scripts well.</p>
+      <p><b>Limits:</b> it expects real script, not romanised text such as "naaku thala noppi"; general-domain translation can miss medical nuance; every translation is kept separate from the original so a clinician or the patient can judge it.</p>
+    </div>
+  </div>
+
+  <h2>What is deliberately <i>not</i> an AI model</h2>
+  <div class="grid2">
+    <div class="card white">
+      <h3>Document classification and extraction</h3>
+      <p>Patterns and keyword rules pull out medicines, dosages, lab rows, dates, doctors and hospitals. This is less flexible than a large language model on unusual documents, but it is <b>transparent and repeatable</b>: every extracted value can point to the exact phrase that produced it. That traceability is exactly what a medical memory needs.</p>
+    </div>
+    <div class="card white">
+      <h3>The integrity engine</h3>
+      <p>Normalisation of units and drug names, duplicate detection, dose and date comparison, and conflict creation are all deterministic rules. If a rule is wrong, the original sources are still shown side by side and the patient decides; nothing is rewritten silently.</p>
+    </div>
+    <div class="card white">
+      <h3>The "not documented" behaviour</h3>
+      <p>The assistant's honesty is not a lucky property of a model; it is engineered. The retrieval step knows exactly which passages exist, and the answer builder has an explicit path that says "not documented in your records" and explains that this is different from "does not exist".</p>
+    </div>
+    <div class="card white">
+      <h3>The Q&amp;A fallback</h3>
+      <p>If the <code>AI_PROVIDER</code> is switched to a real cloud or local language model, that model must answer from the same retrieved evidence and the same "no diagnosis, no prescribing" instructions. If no key is present, LIFEKEY does not pretend a model is running &mdash; it reports the actual provider in its capability report.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b class="tag">Where to see this for yourself</b>
+    <p style="margin-bottom:0">Open <b>Settings</b> in the app, or call <code>GET /api/v1/system/capabilities</code>. Every subsystem reports one of four honest states: <span class="pill green">real_local</span> (genuinely working offline), <span class="pill">configured</span> (external provider with credentials), <span class="pill amber">demo</span> (clearly labelled synthetic implementation), or <span class="pill rose">unavailable</span> (not installed, with a suggestion for how to install it). The report never contains secret keys and can be read without logging in.</p>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">7</div>
+    <div>
+      <h1>The data: demo dataset and runtime data</h1>
+      <div class="sub">What is inside the synthetic seed, how it was made, and what the application stores when people use it.</div>
+    </div>
+  </div>
+
+  <p class="lead">LIFEKEY has <b>no training dataset</b>. The word "dataset" applies to two different things here: the <b>synthetic demo seed</b> that fills a fresh database so the app can be explored immediately, and the <b>runtime data</b> that the app itself stores as a person uploads records and uses the features. Both are described below.</p>
+
+  <h2>7.1 The synthetic demo seed</h2>
+  <p>The seed is a Python module (<code>backend/app/services/seed.py</code>) that runs once on an empty database. Every value is invented. It is idempotent, meaning that running it again on a database that already has users does nothing. It creates the following:</p>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:22%">Part of the seed</th><th>Exactly what is created</th></tr></thead>
+      <tbody>
+        <tr><td><b>Six demo accounts</b></td><td>Admin, patient, doctor, family member, caregiver and emergency responder, all with the password <code>LifekeyDemo123!</code>, plus a verified doctor profile (license <code>SYNTH-DOC-0001</code>, General Medicine, Synthetic City Hospital).</td></tr>
+        <tr><td><b>One fictional patient</b></td><td><b>Ananya Sharma</b>, born 12 April 1985, blood group O+, phone +91-9000000000, lives in Hyderabad, India. Emergency contact: her brother Rohan Sharma. Preferred language English. Her patient code is generated at seed time (in the current demo data it is <code>LK-6C321B9E60</code>).</td></tr>
+        <tr><td><b>Emergency settings</b></td><td>A fresh random QR identity, and an emergency PIN <b>4826</b> (stored only as a bcrypt hash and never shown back). The PIN exists so anyone can try the no-account emergency flow on a local demo.</td></tr>
+        <tr><td><b>Allergy</b></td><td>Penicillin &rarr; rash, moderate severity, marked provider-verified.</td></tr>
+        <tr><td><b>Conditions</b></td><td>Hypertension (since 1 January 2018) and Type 2 diabetes (since 1 June 2020), both provider-verified.</td></tr>
+        <tr><td><b>Medicines</b></td><td>Metformin 500 mg, twice daily, oral, started 15 June 2020; Amlodipine 5 mg, once daily, oral, started 1 February 2018.</td></tr>
+        <tr><td><b>Timeline events</b></td><td>Routine check-up (15 Jan 2024), laparoscopic appendectomy (20 May 2010), hospitalisation for a hypertensive episode (3 Nov 2019), diabetes follow-up (10 Jun 2024), an HbA1c lab event (10 Jun 2024), and a <b>patient-reported</b> mild headache (1 Sep 2024) &mdash; deliberately labelled differently from clinician records.</td></tr>
+        <tr><td><b>Lab history and a conflict</b></td><td>Two HbA1c results: 6.2&nbsp;% on 1 June 2023 and 5.9&nbsp;% on 10 June 2024 at Synthetic Pathology Lab. To demonstrate the conflict queue, a second, conflicting value of 6.1&nbsp;% for 10 June 2024 is seeded as an open, high-severity conflict. Both sides are kept.</td></tr>
+        <tr><td><b>Three synthetic documents</b></td><td>Real PDFs generated on the fly with the reportlab library, each headed "SYNTHETIC ... (DEMO - NOT REAL)": a prescription with two medicines and a penicillin allergy, a lab report with HbA1c, fasting glucose, haemoglobin and creatinine, and a 2019 discharge summary. Each PDF is stored and then run through the <b>real</b> upload pipeline (reading, classification, extraction, provenance), so the demo exercises the genuine code path.</td></tr>
+        <tr><td><b>Consents and relationships</b></td><td>The doctor gets all scopes ("*"); the family member gets timeline, medications, appointments and allergies; the caregiver gets medications and appointments only. Matching family and caregiver relationships are active.</td></tr>
+        <tr><td><b>Locations</b></td><td>Synthetic City Hospital and Synthetic Pathology Lab, both in Hyderabad, linked to the events and lab results.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 2 &mdash; Everything the synthetic seed creates in a fresh database. No real person, hospital, doctor or lab is represented.</p>
+
+  <div class="callout warn">
+    <b class="tag">How the synthetic documents were "written"</b>
+    <p style="margin-bottom:0">The three demo PDFs are not scanned paper. A small piece of code draws fixed, plainly labelled lines onto a blank A4 page using reportlab. Because they contain a real text layer, the PDF reader can extract their words exactly. Photos and scanned PDFs, by contrast, go through the OCR engine. Both routes end in the same review screen.</p>
+  </div>
+
+  <h2>7.2 Data created while using the application</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:23%">Kind of data</th><th style="width:30%">Where it lives</th><th>Examples</th></tr></thead>
+      <tbody>
+        <tr><td><b>Accounts and profiles</b></td><td>Database tables: users, roles, patient and doctor profiles, identities</td><td>Email, hashed password, role, language, date of birth, blood group, emergency contact, hashed emergency PIN.</td></tr>
+        <tr><td><b>Uploaded documents</b></td><td>Original file in secure file storage; details in the documents table</td><td>The original PDF or image, SHA-256 fingerprint, type, size, OCR text, page count, verification status. Optionally encrypted at rest with a key you supply.</td></tr>
+        <tr><td><b>Extracted facts and provenance</b></td><td>Database: extracted facts, provenance, timeline events, conditions, allergies, medicines, prescriptions, lab tests, lab results, episodes, appointments</td><td>"Metformin 500 mg", the source sentence, the page number, the extraction confidence, and whether a human confirmed, corrected or rejected it.</td></tr>
+        <tr><td><b>Integrity findings</b></td><td>Database: conflicts and conflict resolutions</td><td>Both conflicting values with snapshots, severity, status, the chosen resolution and who made it.</td></tr>
+        <tr><td><b>Consent and sharing</b></td><td>Database: consent records, permissions, access tokens, family and caregiver relationships</td><td>Scope, purpose, expiry, revocation time, sharing links with a maximum number of uses.</td></tr>
+        <tr><td><b>Emergency activity</b></td><td>Database: emergency access sessions, QR identities, audit events</td><td>Who asked, in what role, the reason, how access was proved (account or PIN), when the session started and expired, when it was revoked.</td></tr>
+        <tr><td><b>Conversations and consultations</b></td><td>Database: AI conversations and messages, consultations, transcripts, translations, summaries, context briefs</td><td>Questions and cited answers, correction notes, original-language turns, separate translations, draft and confirmed plain-language summaries.</td></tr>
+        <tr><td><b>Oversight</b></td><td>Database: audit events and notifications; files in the storage outbox and logs folders</td><td>Every sensitive action, access receipts, in-app alerts, and emails written to a local outbox when SMTP is not configured.</td></tr>
+        <tr><td><b>Encrypted originals and exports</b></td><td>Generated on demand from the database and files</td><td>JSON, CSV, FHIR-style bundle, PDF summary, emergency card PDF, context brief PDF.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>7.3 Languages supported</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Backend language registry &mdash; 13 languages</h3>
+      <p>English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia and Assamese. The NLLB-200 translation engine covers all of these and many more through FLORES-200 codes.</p>
+      <h3>The interface &mdash; 8 languages</h3>
+      <p>The website's own labels can be switched between English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam and Bengali. The priority set for Indian users is Telugu, Hindi, Urdu, English, Tamil, Kannada, Malayalam and Bengali.</p>
+    </div>
+    <div class="card">
+      <h3>What "romanised" means here</h3>
+      <p>People often type Indian languages in English letters, for example "naaku thala noppi" (Telugu for "I have a headache"). The offline neural translator expects native script, so LIFEKEY detects romanised input and marks the result <b>uncertain</b> with a low confidence and a short explanation, instead of silently producing a wrong translation. A simple demo glossary exists only in explicit simulation mode, and is clearly labelled as not a translation engine.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">8</div>
+    <div>
+      <h1>Training: the honest answer</h1>
+      <div class="sub">What was trained (nothing by LIFEKEY), what the third-party models learned from, and how the app still gets to know a patient.</div>
+    </div>
+  </div>
+
+  <div class="quote">
+    <b>LIFEKEY does not train, fine-tune or retrain any AI model.</b> There is no training script, no training dataset of patient records, and no background learning from user data. Every neural model used is a pretrained third-party model used exactly as released. The "intelligence" about a patient comes from the patient's own structured records being retrieved at question time &mdash; an open-book approach called retrieval-augmented generation.
+  </div>
+
+  <h2>8.1 What each engine learned from, and who trained it</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:20%">Engine</th><th style="width:18%">Built by</th><th style="width:40%">What it was pretrained on (general description)</th><th style="width:22%">Did LIFEKEY train or tune it?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Whisper "small"</b><br><span class="small">via faster-whisper</span></td><td>OpenAI (model); SYSTRAN / CTranslate2 community (optimised runtime)</td><td>Large collections of audio paired with transcripts gathered from many languages and domains. OpenAI's Whisper paper describes roughly 680,000 hours of weakly supervised multilingual audio and text. LIFEKEY uses the "small" checkpoint unchanged.</td><td><b>No.</b> Downloaded pretrained; inference only.</td></tr>
+        <tr><td><b>NLLB-200 distilled 600M</b></td><td>Meta AI</td><td>Large multilingual parallel text collections (the same sentence in many languages) and mined multilingual data, covering low-resource languages too. Its quality is commonly evaluated with the FLORES-200 benchmark. LIFEKEY uses the distilled 600-million-parameter checkpoint unchanged.</td><td><b>No.</b> Downloaded pretrained; inference only.</td></tr>
+        <tr><td><b>RapidOCR ONNX models</b></td><td>Baidu's PP-OCR family (model architecture and weights); RapidOCR project (packaging and pipeline); ONNX Runtime (execution)</td><td>Large sets of document images annotated with text boxes and their characters. The detection and recognition models are bundled inside the pip package.</td><td><b>No.</b> Used as shipped.</td></tr>
+        <tr><td><b>Local text embeddings</b></td><td>Written for LIFEKEY</td><td>Nothing &mdash; this is not machine learning. It is a fixed hashing formula: each word is passed through MD5, mapped to one of 256 slots, counted, and the vector is scaled to unit length.</td><td><b>No training possible or needed.</b></td></tr>
+        <tr><td><b>Classifier, extractor, integrity rules, plain-language summary</b></td><td>Written for LIFEKEY</td><td>Human-designed rules and patterns. Improvements would come from programmers editing rules and tests, not from feeding the app data.</td><td><b>No training.</b> Directly programmed.</td></tr>
+        <tr><td><b>Optional cloud LLMs</b><br><span class="small">OpenAI, Anthropic, Ollama-style</span></td><td>Third-party providers</td><td>Whatever those providers trained their own models on; LIFEKEY sends only the retrieved evidence for the current question when a key is configured and the feature is used.</td><td><b>No.</b> Accessed only if you configure keys.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 3 &mdash; Provenance of every "intelligent" component. No user data was used to train or fine-tune anything in this project.</p>
+
+  <h2>8.2 "Open-book exam" versus "studying"</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Training (studying for an exam)</h3>
+      <p>The model's internal numbers are adjusted by showing it thousands of examples. It is slow, expensive, needs a carefully governed dataset, and can bake mistakes in permanently. LIFEKEY does none of this.</p>
+    </div>
+    <div class="card">
+      <h3>Retrieval-augmented answers (open-book exam)</h3>
+      <p>For every question, LIFEKEY finds the most relevant lines in the patient's own records, hands those lines to the answer builder, and requires citations. If the lines are not there, the answer is "not documented". Fixing a record immediately improves future answers, with no retraining.</p>
+    </div>
+  </div>
+
+  <h2>8.3 How the system "learns" about a patient without training</h2>
+  <p>The better word is <b>accumulating memory</b>. Each loop below is stored in the database and makes future answers more accurate for that one patient, while every step stays reviewable:</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>More documents</b>Each upload adds original files, extracted facts and timeline events, widening what retrieval can find.</div>
+    <div class="step"><span class="n">2</span><b>Human corrections</b>The patient confirms, edits or rejects extracted facts. Verified status changes what counts as trusted memory; the original phrase is still kept.</div>
+    <div class="step"><span class="n">3</span><b>Conflict resolutions</b>When two sources disagree, the patient's decision is recorded with a reason and the losing value is preserved rather than deleted.</div>
+    <div class="step"><span class="n">4</span><b>Fresh fingerprints</b>Each time a question is asked, the searchable text is turned into the 256-number fingerprint again, so corrected or newly added records are immediately searchable.</div>
+    <div class="step"><span class="n">5</span><b>Feedback notes</b>A user can attach a correction note to an AI answer. It is stored with the message and audited, and it never silently rewrites a medical record.</div>
+    <div class="step"><span class="n">6</span><b>Conversations</b>Past questions and cited answers are saved for the user so they can revisit them. They do not change the underlying model.</div>
+    <div class="step"><span class="n">7</span><b>Consultation memory</b>Plain-language consultation summaries are only added to medical memory after the patient confirms them, and the act of confirmation is recorded.</div>
+    <div class="step"><span class="n">8</span><b>Language experience</b>The patient's preferred language and every turn's original text plus separate translation influence how summaries are drafted, again without changing any model weights.</div>
+  </div>
+
+  <h2>8.4 What real training would require, if it were ever attempted</h2>
+  <div class="callout warn">
+    <b class="tag">Not done today &mdash; only a checklist for the future</b>
+    <p>If LIFEKEY ever wanted a model trained on medical records or user corrections, it would need all of the following before a single training run: explicit informed consent for that specific use; strong de-identification; ethics and governance approval; a representative, well-labelled dataset; a held-out evaluation set with clinical review; bias and fairness testing across languages and communities; a data-protection impact assessment; and legal and regulatory review. None of these exist in the project today, and that is intentional.</p>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">9</div>
+    <div>
+      <h1>Every component in detail</h1>
+      <div class="sub">The reference chapter: backend modules, engines, API groups, frontend building blocks and all 42 database tables.</div>
+    </div>
+  </div>
+
+  <p class="lead">This section is a map of the codebase. You do not need to remember it all &mdash; use it as a reference when you want to know what a particular part of the project does. The backend is organised into seven groups of files, and the browser app into three.</p>
+
+  <h2>9.1 Backend core &mdash; the shared foundation</h2>
+  <p>Files in <code>backend/app/core/</code>. Every request passes through some of these helpers, so they hold the rules that must never differ between features.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:16%">File</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>config.py</code></td><td>One typed settings object read from environment variables and <code>.env</code>. Covers database address, token lifetimes, emergency session duration and PIN lockout, upload limit, OCR/speech/translation/AI providers, SMTP, integrations and allowed web origins.</td></tr>
+        <tr><td><code>db.py</code></td><td>Creates the database engine and sessions. Uses SQLite by default with a 30-second busy timeout so heavy AI work does not cause "database is locked" errors; accepts PostgreSQL through the same interface.</td></tr>
+        <tr><td><code>security.py</code></td><td>Password hashing with bcrypt (cost 12), creating and checking signed login tokens (JWT), generating unpredictable tokens for QR codes, refresh tokens and patient codes.</td></tr>
+        <tr><td><code>rbac.py</code></td><td>The access-control brain. Turns a token into a "principal" (user and role), restricts endpoints by role, decides whether a caller may access a given patient (self, active consent, active emergency session, linked family/caregiver) and checks record-specific consent scope.</td></tr>
+        <tr><td><code>audit.py</code></td><td>A single append-only helper used everywhere to write an audit event: who acted, in what role, what they did, on which patient and resource, success or not, and extra context.</td></tr>
+        <tr><td><code>ratelimit.py</code></td><td>Sliding-window request limiter. In-memory by default (global and tighter emergency limits); can use Redis when configured so limits are shared across multiple server instances.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>9.2 Backend services &mdash; the business rules</h2>
+  <p>Files in <code>backend/app/services/</code>. Routers call these; only these call the database and files.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:16%">Service</th><th>Responsibility in plain words</th></tr></thead>
+      <tbody>
+        <tr><td><code>auth.py</code></td><td>Register, log in, load the current user. Applies the production rule that patient, family and caregiver accounts start active while doctor and emergency accounts wait for admin verification, and blocks public admin registration.</td></tr>
+        <tr><td><code>tokens.py</code></td><td>Refresh tokens and password reset. Refresh tokens are stored only as hashes, rotate on use, and are revoked on logout; reset tokens are single-use, expire, and revoke sessions after a successful reset.</td></tr>
+        <tr><td><code>documents.py</code></td><td>The upload pipeline coordinator: validate the file, store the original, read text, classify, extract facts, check duplicates, record provenance, and expose review, verify, reprocess and delete actions. The original file is always kept until the patient deletes the document.</td></tr>
+        <tr><td><code>integrity.py</code></td><td>The Medical Memory Integrity Engine. Normalises units and drug names, spots duplicates and inconsistencies (unit mismatches, dosage differences, date clashes, uncertain or missing values), creates conflict records and applies the patient's chosen resolution without discarding either source.</td></tr>
+        <tr><td><code>provenance.py</code></td><td>Writes provenance records for facts and events: where a value came from, which document, which date, who supplied it, how confident the machine was and whether a human verified it.</td></tr>
+        <tr><td><code>memory.py</code></td><td>Creates and lists timeline events, typed clinical records (conditions, allergies, medicines, prescriptions, lab results, episodes, appointments) and knowledge-graph edges that link related records with evidence.</td></tr>
+        <tr><td><code>consent.py</code></td><td>Grants, lists and revokes consent with scope, purpose, optional end date, optional record-level permissions, and creates expiring sharing links.</td></tr>
+        <tr><td><code>consultation.py</code></td><td>Consultation lifecycle: both parties must consent; stores each turn in its original language; calls transcription, translation and (when configured) the generative model; builds the structured summary (internal JSON) and the readable <b>plain-language summary</b> in the patient's language and in English; handles the confirm step that is the only way a summary enters medical memory.</td></tr>
+        <tr><td><code>emergency.py</code></td><td>All emergency logic: QR identity creation, regeneration and revocation; patient-code and QR-token resolution; emergency PIN set, change and removal with lockout rules; professional lookup; break-glass session creation; restricted profile building; revocation; post-event review notes.</td></tr>
+        <tr><td><code>brief.py</code></td><td>Builds the pre-visit "context brief" from selected records, stores sharing selections by status, and renders brief PDFs.</td></tr>
+        <tr><td><code>completeness.py</code></td><td>Computes the Medical Memory Completeness Index &mdash; how well documented the record is, not how healthy the person is &mdash; and compares lab history over time.</td></tr>
+        <tr><td><code>export.py</code></td><td>Exports the patient's data as JSON, CSV, an FHIR R4-style bundle, or a PDF summary, and logs deletion requests.</td></tr>
+        <tr><td><code>notifications.py</code></td><td>Creates in-app notifications (for grants, access, emergency sessions, revocations) and optionally sends email copies.</td></tr>
+        <tr><td><code>capabilities.py</code></td><td>Assembles the honest capability report for every subsystem: real_local, configured, demo or unavailable, with a helpful next step when something is missing.</td></tr>
+        <tr><td><code>seed.py</code>, <code>seed_cli.py</code>, <code>admin_cli.py</code></td><td>Seed the synthetic demo data; create the first administrator and verify pending privileged users from the command line so public admin sign-up is never needed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>9.3 AI, document processing, speech and integrations</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3><code>ai/</code> &mdash; answering and searching</h3>
+      <ul>
+        <li><b>provider.py</b> &mdash; chooses the answering mode: local grounded retrieval by default, or OpenAI / Anthropic / local Ollama-style model. Refuses to pretend a provider exists if its key is missing.</li>
+        <li><b>rag.py</b> &mdash; builds a patient-scoped corpus, retrieves the best passages (keyword + vector similarity, top 6 by default), builds the evidence block, and writes the local cited answer or asks the configured model to answer from that evidence.</li>
+        <li><b>embeddings.py</b> &mdash; local 256-dimension hashing text fingerprint and cosine similarity; optional OpenAI embeddings.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>document_processing/</code> &mdash; from file to facts</h3>
+      <ul>
+        <li><b>storage.py</b> &mdash; MIME sniffing, extension + size + magic-byte validation, SHA-256 fingerprint, random safe filenames, access-controlled reads, optional Fernet at-rest encryption.</li>
+        <li><b>ocr.py</b> &mdash; PDF embedded text via pypdf; images and scanned pages via RapidOCR (or EasyOCR / Tesseract / PaddleOCR if installed); PDF pages rasterised with pypdfium2; honest failure when nothing is readable.</li>
+        <li><b>classifier.py</b> &mdash; rule-based document type and confidence.</li>
+        <li><b>extractor.py</b> &mdash; deterministic extraction of medicines, dosages, labs, dates, doctors, hospitals, allergies, conditions and surgeries, with the original phrase and page.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>speech/</code> &mdash; listening and translating</h3>
+      <ul>
+        <li><b>languages.py</b> &mdash; registry of 13 languages (codes, English names, native names, priority list) and a tiny demo glossary used only in explicit simulation mode.</li>
+        <li><b>speech_providers.py</b> &mdash; offline faster-whisper transcription, optional OpenAI/Azure speech, browser speech synthesis fallback, honest status report.</li>
+        <li><b>translation.py</b> &mdash; chooses the best genuinely available translator in order (Argos, NLLB-200, Azure, Google, OpenAI), handles FLORES-200 codes, detects romanised input and marks it uncertain, and reports its real state.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><code>integrations/</code> &mdash; outside world adapters</h3>
+      <ul>
+        <li><b>abdm.py</b> &mdash; clearly labelled sandbox mock plus an adapter seam for a future real ABDM connection.</li>
+        <li><b>fhir.py</b> &mdash; builds FHIR R4-style resources and bundles for export.</li>
+        <li><b>lab.py</b> &mdash; demo synthetic lab provider and a custom API seam.</li>
+        <li><b>email.py</b> &mdash; local email-file import adapter.</li>
+        <li><b>mailer.py</b> &mdash; sends email over SMTP when configured, otherwise writes it as a file into the local outbox and says so.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>9.4 The 21 API modules</h2>
+  <p>Files in <code>backend/app/api/routers/</code>. Each module owns a group of web addresses under <code>/api/v1</code>. Together they expose 148 REST endpoints and one live WebSocket. The table shows the main job of each module.</p>
+  <div class="tbl-wrap">
+    <table class="t tight">
+      <thead><tr><th style="width:17%">Module</th><th style="width:45%">What it exposes</th><th style="width:38%">Who uses it / key rule</th></tr></thead>
+      <tbody>
+        <tr><td><code>auth</code></td><td>Register, login, refresh, logout, forgot and reset password, current user, role list</td><td>Public with rate limits; account state rules enforced</td></tr>
+        <tr><td><code>patients</code></td><td>Read and update own patient profile, identity codes, QR creation and image, regenerate and revoke QR</td><td>Patient only</td></tr>
+        <tr><td><code>documents</code></td><td>Upload, list, view, download original, read extracted facts, review facts, verify document, reprocess, delete</td><td>Patient (and consented doctor view)</td></tr>
+        <tr><td><code>events</code></td><td>Timeline, events, conditions, allergies, medicines, prescriptions, lab results, episodes, appointments, knowledge graph</td><td>Patient or consented viewer, filtered by scope</td></tr>
+        <tr><td><code>consent</code></td><td>Grant, list and revoke consent; list scopes; create expiring sharing links</td><td>Patient only</td></tr>
+        <tr><td><code>sharing</code></td><td>Public read of an unexpired sharing link with use limit</td><td>Anyone holding the link; no login; audited</td></tr>
+        <tr><td><code>family</code></td><td>Invite relatives, accept and revoke relationships; caregiver relationships; linked patient lists</td><td>Patient invites; family and caregiver see only linked patients</td></tr>
+        <tr><td><code>doctor</code></td><td>Doctor profile, consented patient list, patient detail, clinical notes, quick-share summary into memory</td><td>Doctor with active consent only; inactive doctors blocked</td></tr>
+        <tr><td><code>emergency</code></td><td>Resolve QR/patient code; professional lookup; break-glass request; set/change/remove PIN; request access; restricted profile; revoke; list sessions; card PDF; post-event review</td><td>Public gate plus verified roles; PIN lockout; 15-minute sessions</td></tr>
+        <tr><td><code>consultations</code></td><td>Languages, provider status, transcribe audio, translate text, start and list consultations, add turns, make and fetch summary, confirm summary, end; WebSocket for live turns</td><td>Patient and consented doctor; both consents required</td></tr>
+        <tr><td><code>ai</code></td><td>AI status, ask a question, list conversations, read messages, correct a message, context briefs CRUD, record selection, brief PDF</td><td>Patient (doctor via consent for briefs); patient-scoped corpus</td></tr>
+        <tr><td><code>conflicts</code></td><td>List conflicts, view one, view both sources, resolve</td><td>Patient; doctor with consent; resolution recorded with history</td></tr>
+        <tr><td><code>analytics</code></td><td>Completeness index and lab history for one test</td><td>Patient or consented viewer</td></tr>
+        <tr><td><code>audit</code></td><td>Audit trail, access history, notifications, mark notification read</td><td>Patient reads own; access history shows who saw what</td></tr>
+        <tr><td><code>export</code></td><td>Export as JSON, CSV, FHIR-style bundle or PDF summary; log a deletion request</td><td>Patient only</td></tr>
+        <tr><td><code>integrations</code></td><td>Integration status, ABDM sandbox discover/consent/fetch, demo lab results and import, email import, hospital-portal file import, provenance list</td><td>Patient or consented doctor; everything labelled demo</td></tr>
+        <tr><td><code>admin</code></td><td>List users, activate or deactivate, system health, security events, non-secret configuration, integration status</td><td>Administrator only; no patient medical data</td></tr>
+        <tr><td><code>locations</code></td><td>List and create locations, memory by location, memory by hospital</td><td>Patient or consented viewer</td></tr>
+        <tr><td><code>memory_extra</code></td><td>Documented changes, diff, life map, memory steward, access receipts, appointment preparation</td><td>Patient or consented viewer; some are API-first</td></tr>
+        <tr><td><code>caretasks</code></td><td>Care tasks and reminders, safety summary</td><td>Patient and linked caregiver; API-first (no dedicated screen for every endpoint)</td></tr>
+        <tr><td><code>system</code></td><td>Public capability report and version</td><td>Public, contains no secrets</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 4 &mdash; API modules. A complete, auto-generated and interactive reference is always available at <code>http://localhost:8000/docs</code> while the backend is running.</p>
+</section>
+
+<!-- ============ 9 continued ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">9</div>
+    <div>
+      <h1>Every component in detail <span style="font-size:11pt; color:#7b6ae0">(continued)</span></h1>
+      <div class="sub">The browser application and the database.</div>
+    </div>
+  </div>
+
+  <h2>9.5 The frontend &mdash; browser building blocks</h2>
+  <p>Files in <code>frontend/lib/</code> and <code>frontend/components/</code>.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:24%">Building block</th><th>What it does and why it matters</th></tr></thead>
+      <tbody>
+        <tr><td><code>lib/api.ts</code></td><td>The single doorway to the server: around one hundred typed request functions covering every feature, one consistent error type that extracts the server's friendly message, token storage for the signed-in session, and a helper for authenticated file downloads such as PDFs and exports.</td></tr>
+        <tr><td><code>lib/auth.tsx</code></td><td>React context that remembers the logged-in user across pages: login, register, logout, refresh via "who am I", and the rule for which home page belongs to which role.</td></tr>
+        <tr><td><code>components/RequireAuth.tsx</code></td><td>A page wrapper that checks for a login and the expected role. If not logged in, it sends the visitor to the login page with a return address. If logged in with the wrong role, it sends them to their own home page &mdash; never to someone else's medical data.</td></tr>
+        <tr><td><code>components/AppShell.tsx</code></td><td>The common frame around every signed-in page: header with brand, role-specific navigation, language switcher for eight languages, accessibility menu, and sign-out. Collapses gracefully on small screens.</td></tr>
+        <tr><td><code>components/ui.tsx</code></td><td>Accessible reusable pieces so every page looks and behaves the same: Button, Card, Badge, Field, Spinner, EmptyState, Disclaimer, PageHeader, input styles and verification-status colour tones.</td></tr>
+        <tr><td><code>lib/i18n.tsx</code></td><td>Interface translations for English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam and Bengali, with a switcher and right-to-left support for Urdu.</td></tr>
+        <tr><td><code>lib/a11y.tsx</code></td><td>Accessibility preferences remembered between visits: larger text, high contrast, reduced motion, read-aloud and a plain-language style.</td></tr>
+        <tr><td><code>lib/format.ts</code>, <code>lib/usePatient.ts</code></td><td>Small date and text formatting helpers, and a shared hook that loads the signed-in patient's profile for pages that need it.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>All 39 screens</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:15%">Area</th><th style="width:10%" class="c">Screens</th><th>What each screen is for</th></tr></thead>
+      <tbody>
+        <tr><td><b>Public</b></td><td class="c">9</td><td><b>/</b> landing page with honest disclaimer &middot; <b>/login</b> with one-click demo account fill &middot; <b>/register</b> &middot; <b>/forgot-password</b> and <b>/reset-password</b> &middot; <b>/legal</b>, <b>/legal/privacy</b>, <b>/legal/terms</b> &middot; <b>/emergency</b> the public emergency gate and responder portal (two tabs: no account, or emergency professional sign-in).</td></tr>
+        <tr><td><b>Patient</b><br><span class="small">under /app</span></td><td class="c">19</td><td><b>Dashboard</b> overview and shortcuts &middot; <b>Profile</b> &middot; <b>Identity &amp; QR</b> (QR image, patient code, copy buttons, PNG download) &middot; <b>Timeline</b> &middot; <b>Memory</b> (changes, diff, life map, memory steward, safety summary, reminders, appointment prep, locations) &middot; <b>Documents</b> &middot; <b>Smart Scan upload</b> &middot; <b>Ask AI chat</b> &middot; <b>Consultation</b> &middot; <b>Emergency settings</b> (PIN, QR, card PDF, sessions, post-event review) &middot; <b>Sharing</b> &middot; <b>Family</b> &middot; <b>Conflicts</b> &middot; <b>Completeness</b> &middot; <b>Briefs</b> &middot; <b>Notifications</b> &middot; <b>Audit</b> &middot; <b>Export &amp; deletion request</b> &middot; <b>Settings</b> (language, accessibility, live capability status).</td></tr>
+        <tr><td><b>Doctor</b><br><span class="small">under /doctor</span></td><td class="c">6</td><td><b>Home</b> &middot; <b>Patients</b> (only active consents) &middot; <b>Patient detail</b> (allergies, medicines, timeline, documents, brief) &middot; <b>Notes</b> (add clinical notes) &middot; <b>Prescriptions</b> &middot; <b>Quick Share</b> (send a consultation summary or prescription into the patient's memory).</td></tr>
+        <tr><td><b>Family</b></td><td class="c">1</td><td><b>/family</b> &mdash; linked patients only, with the shared slice: timeline, medicines, appointments and allergies as granted.</td></tr>
+        <tr><td><b>Caregiver</b></td><td class="c">1</td><td><b>/caregiver</b> &mdash; assigned patients only, focused on medicines and appointments.</td></tr>
+        <tr><td><b>Administrator</b><br><span class="small">under /admin</span></td><td class="c">3</td><td><b>Overview</b> (system health, non-secret configuration, integration status) &middot; <b>Users</b> (list, activate, deactivate, verify pending doctors and emergency professionals) &middot; <b>Security</b> (security events such as failed logins, denied emergency access, revocations, deletion requests).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <b class="tag">An honest note about interface polish</b>
+    <p style="margin-bottom:0">The main journeys &mdash; upload, documents, consultation, emergency and the AI chat &mdash; are written in plain language, with raw technical data hidden under a collapsible "Technical details (for developers)" panel. A few secondary pages (some parts of conflicts, briefs, memory, completeness, sharing links, admin and settings, and the doctor's patient brief) still display raw field names or JSON directly. They work correctly; their presentation is simply less polished.</p>
+  </div>
+
+  <h2>9.6 The database &mdash; all 42 tables</h2>
+  <p>The relational database is the memory of record. Every table belongs to one of six families. Relationship tables use identifiers to link back to the patient, the user or the source document.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:19%">Family</th><th>Tables and what they hold</th></tr></thead>
+      <tbody>
+        <tr><td><b>Accounts &amp; identity</b><br><span class="small">8 tables</span></td><td><b>Role</b> (the six role names) &middot; <b>User</b> (email, hashed password, name, role, active flag, language, timezone, terms acceptance) &middot; <b>RefreshToken</b> (hashed token, expiry, revocation, rotation chain) &middot; <b>PasswordResetToken</b> (hashed single-use reset token) &middot; <b>PatientProfile</b> (patient code, name, date of birth, gender, blood group and whether verified, contacts, preferences, emergency contact, emergency PIN hash and lockout counters) &middot; <b>DoctorProfile</b> (licence, specialisation, hospital, department, verified flag) &middot; <b>MedicalIdentity</b> (identity code, synthetic marker in demo) &middot; <b>QRIdentity</b> (QR token, status, expiry, revocation, regeneration lineage).</td></tr>
+        <tr><td><b>Consent, sharing &amp; relationships</b><br><span class="small">6 tables</span></td><td><b>ConsentRecord</b> (patient, grantee, scope, record limits, purpose, status, dates) &middot; <b>Permission</b> (per-resource permissions attached to a consent) &middot; <b>AccessToken</b> (expiring sharing link with scope, maximum uses, use count) &middot; <b>FamilyRelationship</b> and <b>CaregiverRelationship</b> (invite, accept, revoke lifecycle) &middot; <b>EmergencyAccessSession</b> (patient, optional QR identity, optional professional user, responder name, reason, scope, status, how access was proved, expiry and revocation times, notification flag).</td></tr>
+        <tr><td><b>Documents &amp; evidence</b><br><span class="small">3 tables</span></td><td><b>MedicalDocument</b> (title, type, original filename and stored path, MIME type, size, SHA-256, source label, document date, OCR status/engine/text/confidence, classification, processing and verification status, duplicate flags) &middot; <b>ExtractedFact</b> (fact type, field name, value, raw wording, confidence, evidence location and page, original text, verification status, reviewer and correction) &middot; <b>Provenance</b> (source type and name, document, dates, who supplied it, verification, confidence, evidence, linked events).</td></tr>
+        <tr><td><b>Clinical memory</b><br><span class="small">11 tables</span></td><td><b>MedicalEvent</b> (timeline entries: type, title, description, dates, provider, hospital, verification, source) &middot; <b>MedicalCondition</b> &middot; <b>Allergy</b> (allergen, reaction, severity) &middot; <b>Medication</b> (name, dose, frequency, route, start and end dates, status) &middot; <b>Prescription</b> &middot; <b>LaboratoryTest</b> &middot; <b>LaboratoryResult</b> (value, numeric value, unit, reference range, abnormal flag, date) &middot; <b>MedicalEpisode</b> &middot; <b>Appointment</b> &middot; <b>KnowledgeGraphEdge</b> (typed link between two records with evidence, confidence, AI-inferred flag and verification) &middot; <b>Location</b> (hospital, clinic, lab with address, city and optional coordinates).</td></tr>
+        <tr><td><b>Consultation &amp; AI</b><br><span class="small">7 tables</span></td><td><b>Consultation</b> (participants, languages, consent gate, status, times) &middot; <b>ConsultationTranscript</b> (one turn: speaker, original language, original text) &middot; <b>Translation</b> (target language, translated text, provider, confidence, uncertain flag) &middot; <b>ConsultationSummary</b> (structured data, plain summary, plain English summary, language, draft/confirmed status, generator, review and confirmation details) &middot; <b>AIConversation</b> &middot; <b>AIMessage</b> (role, content, citations, correction feedback) &middot; <b>ContextBrief</b> (selected records, status, sharing details).</td></tr>
+        <tr><td><b>Integrity, audit &amp; operations</b><br><span class="small">7 tables</span></td><td><b>Conflict</b> (type, severity, status, both source snapshots and identifiers, confidence, detector) &middot; <b>ConflictResolution</b> (resolution type and note, chosen value, preserved original, resolver) &middot; <b>Notification</b> &middot; <b>AuditEvent</b> (actor, role, action, resource, patient, IP, browser, success, metadata) &middot; <b>IntegrationConfig</b> (non-secret provider settings) &middot; <b>ABDMConsent</b> (sandbox consent artefact) &middot; <b>CareTask</b> (care tasks and reminders).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Eight versioned migrations</h3>
+      <p>Database changes are applied in order by Alembic, so an existing installation can be upgraded without losing data:</p>
+      <p style="margin-bottom:0"><span class="pill">1 initial_schema</span> <span class="pill">2 refresh_tokens</span> <span class="pill">3 locations</span> <span class="pill">4 care_tasks</span> <span class="pill">5 password_reset</span> <span class="pill">6 terms</span> <span class="pill">7 summary_plain_language</span> <span class="pill" style="background:#dcfce7;color:#166534;border-color:#a7e3c1">8 emergency_pin (head)</span></p>
+    </div>
+    <div class="card">
+      <h3>Why one database, not a separate graph database</h3>
+      <p style="margin-bottom:0">The "knowledge graph" is stored as a table of typed edges inside the same relational database. For a patient's personal medical history this keeps everything consistent, transactional and easy to export, without adding another system to operate. Timestamps on facts and events preserve when each piece of information was true and when it was recorded.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">10</div>
+    <div>
+      <h1>Features explained simply</h1>
+      <div class="sub">Every feature: what it is for, how it works under the hood, and its honest limits. Part one covers accounts through consultations.</div>
+    </div>
+  </div>
+
+  <p class="lead">This chapter goes feature by feature. Each one follows the same shape: a plain description, the important mechanics, and what to be realistic about. Think of it as the user manual and the engineer's tour rolled into one.</p>
+
+  <h2>10.1 Accounts, login and access rules</h2>
+  <p>People sign in with an email and password. Passwords are never stored, only a slow one-way bcrypt hash (cost 12). A successful login returns two things: a short-lived <b>access token</b> (a signed pass, valid for 12 hours by default) that accompanies each request, and a longer-lived <b>refresh token</b> (7 days) that can obtain a new access token. Refresh tokens are stored only as hashes, replace themselves on each use, and are cancelled on logout. A forgotten password can be reset through a single-use, hashed, expiring link; the reset response is deliberately the same whether or not the email exists, so the page cannot be used to discover accounts. Reset emails go through a real mail server if configured, or are written into a local <code>storage/outbox</code> folder for inspection during a demo.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>What is enforced</h3>
+      <ul>
+        <li>Public sign-up accepts patient, family member and caregiver accounts as <b>active</b>. Doctor and emergency professional sign-ups are created <b>inactive</b> and wait for an administrator to verify them.</li>
+        <li>Nobody can self-register as administrator; the first administrator is created from the command line on the server.</li>
+        <li>Every protected request passes through the role checks and patient-access checks in <code>rbac.py</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What to be realistic about</h3>
+      <ul>
+        <li>The browser keeps the access token in local storage, and the current interface does not silently renew it in the background; when it expires, the user logs in again.</li>
+        <li>There is no multi-factor login or single sign-on yet, and no email verification step before first login.</li>
+        <li>Rate limiting (120 requests per minute overall, tighter for emergency requests) lives in memory by default; running several servers needs Redis.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.2 Patient profile, identity and QR code</h2>
+  <p>The patient's profile holds the basics an emergency responder or a doctor would need first: name, date of birth, gender, blood group, contact details and an emergency contact. Every patient gets a short human-friendly <b>patient code</b> in the form <code>LK-</code> followed by ten hexadecimal characters (for example <code>LK-6C321B9E60</code>), and an internal <b>identity code</b> marked <code>-SYNTH</code> in the demo. If the patient changes their blood group, the new value is marked unverified until they confirm it, so a correction is never mistaken for a verified clinical fact.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The QR code &mdash; what is actually inside</h3>
+      <p>The QR is a random 32-byte token wrapped into a link to <code>/emergency?token=...</code>. That is all it contains &mdash; no name, no diagnosis, no PIN, no medical data. Anyone scanning it is simply taken to the public emergency gate, where they must still give a reason and either sign in with a professional account or prove they know the patient's emergency PIN. The QR can be regenerated at any time, which immediately invalidates the previous token, or revoked entirely.</p>
+    </div>
+    <div class="card">
+      <h3>The Identity &amp; QR screen</h3>
+      <p>On the patient's <b>Identity &amp; QR</b> page the QR is drawn as a real image by the browser, next to the patient code and a short identity code. The patient can copy the emergency link, copy the patient code, and download the QR as a PNG image to save, print or keep in a phone's photo locker. The separate <b>Emergency</b> settings page shows a second, smaller copy of the QR together with the PIN and card controls.</p>
+    </div>
+  </div>
+
+  <h2>10.3 Documents and Smart Scan</h2>
+  <p>This is the entry point for medical memory. A patient uploads a PDF, JPG or PNG (25 MB by default) and presses Smart Scan. The file is accepted only if its extension, declared type and the first bytes of its content all agree and fit the allowed types and size. The original is stored under a random filename with a SHA-256 fingerprint, optionally encrypted at rest with a key you supply, and kept untouched so the patient can always download the exact paper they uploaded.</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Text-based PDF</b>Embedded text is read directly by pypdf. Most hospital-generated PDFs take this fast, exact route.</div>
+    <div class="step"><span class="n">2</span><b>Scanned PDF</b>Pages are turned into images by pypdfium2, then handed to RapidOCR (or another installed OCR engine).</div>
+    <div class="step"><span class="n">3</span><b>Photo or image</b>The image goes straight to RapidOCR. If no engine is installed or nothing legible is found, the document is marked needs review with an explanation.</div>
+    <div class="step"><span class="n">4</span><b>Classification &amp; extraction</b>The rule classifier labels the document type and the extractor lists candidate facts, each tied to its original phrase and page.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>What the patient sees and controls</h3>
+      <ul>
+        <li>A document list with processing status and verification status.</li>
+        <li>A review screen where each extracted fact (medicine, dose, test result, date, doctor, hospital, allergy, condition) can be <b>confirmed, corrected or rejected</b>.</li>
+        <li>Duplicate warnings when the same content has been uploaded before.</li>
+        <li>Buttons to download the original, reprocess the document, or delete it.</li>
+        <li>Raw technical details hidden in a collapsed panel for developers.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Honest limits</h3>
+      <ul>
+        <li>Extraction is pattern-based, so very unusual layouts, handwritten prescriptions and regional-language documents will leave more work for manual review.</li>
+        <li>OCR on dim, skewed or crumpled photos is imperfect; handwriting is a known weakness.</li>
+        <li>Supported uploads are text PDFs, JPG and PNG. There is no DICOM scan support and no analysis of medical images.</li>
+        <li>A document's facts are only trusted once a human confirms them; even then, the status records who verified them.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.4 Longitudinal memory and the knowledge graph</h2>
+  <p>Verified facts do not just sit in a list; they are organised the way a life unfolds over time. <b>Timeline events</b> record consultations, surgeries, hospital stays, lab tests and patient-reported symptoms, each with a date, provider, hospital, source and verification label. Alongside the timeline, typed tables hold conditions, allergies, medicines, prescriptions, lab tests, individual lab results, episodes and appointments. A <b>knowledge graph</b> table adds typed links between records (for example, linking a lab result to the consultation that ordered it or a medicine to the condition it treats), and every edge carries its evidence, confidence, whether it was inferred by software, and its verification status.</p>
+  <div class="callout warn">
+    <b class="tag">Deliberate restraint</b>
+    <p style="margin-bottom:0">LIFEKEY does not guess that a medicine is still being taken just because it was re-prescribed, and it keeps patient-reported items visibly separate from clinician records. Its "safety summary" lists documented conflicts and warnings; it is <b>not</b> a drug-interaction checker or a clinical decision tool.</p>
+  </div>
+  <p><b>Memory insights</b> built on top of this: documented changes between two dates (deltas), a side-by-side diff, a life map grouped by place and time, a "memory steward" view of what is well evidenced versus weak, the completeness index, lab history for one test across dates, grouping by location or hospital, appointment preparation packs, care tasks and reminders. A few of these (care tasks, reminders) are available through the API and have limited or no dedicated screen.</p>
+
+  <h2>10.5 The integrity engine, provenance and conflict resolution</h2>
+  <p>Medical records often disagree with themselves: a lab number is re-entered with a different decimal, a dose changes without explanation, or one report uses a different unit. The <b>integrity engine</b> is a set of deterministic checks that runs after extraction and whenever records change. It normalises units and drug names, looks for duplicates, and detects unit mismatches, medication-name inconsistencies, dosage variance, date inconsistencies, and missing, unreadable or uncertain values.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Conflicts are shown, not settled silently</h3>
+      <p>When two sources disagree, LIFEKEY creates a <b>conflict card</b> holding both snapshots, both sources, dates, confidence levels and a severity. The patient can open both sources, then resolve the conflict by choosing a value and adding a reason. The resolution is stored with its resolver and timestamp, and the losing value is preserved in the original evidence &mdash; nothing is overwritten or deleted.</p>
+    </div>
+    <div class="card">
+      <h3>Provenance is the paper trail</h3>
+      <p>Every fact and event records where it came from (document, import source, patient report or clinician), which date it refers to, who supplied it, how confident the extraction was, the exact evidence wording and page, and who verified it. The demo seed includes one open high-severity conflict (HbA1c 5.9&nbsp;% versus 6.1&nbsp;% for the same day) so the queue can be explored immediately.</p>
+    </div>
+  </div>
+
+  <h2>10.6 Ask AI &mdash; grounded question answering</h2>
+  <p>The assistant answers questions about a person's own medical memory. Before it says anything, it builds a private, patient-scoped pile of that person's records: allergies, conditions, medicines, prescriptions, lab results, timeline events, document text and confirmed consultation summaries. It then finds the most relevant passages using two signals at once &mdash; shared keywords and the 256-number text fingerprint &mdash; and keeps the top six by default. In the default local mode, the reply is assembled from those passages with citations such as the document title and page. If a generative model is configured instead, it receives the same passages and must stay grounded in them.</p>
+  <div class="grid3">
+    <div class="card"><h3>Honest gaps</h3><p>When nothing relevant is found, the reply says the information is <b>not documented</b> in the records, and explains that this is different from it not existing. It never diagnoses disease or prescribes treatment, and every answer carries a medical-advice disclaimer.</p></div>
+    <div class="card"><h3>Privacy by scoping</h3><p>A patient's assistant searches only their own records. A doctor using AI features is limited to patients with active consent and to the records that consent covers. Tests confirm one patient's AI cannot reach another patient's data.</p></div>
+    <div class="card"><h3>Feedback and history</h3><p>Questions, answers and citations are saved per user. A user can attach a correction note to an answer; it is stored with the message and audited, but it does not silently modify the source record.</p></div>
+  </div>
+  <p class="small" style="margin-bottom:3mm"><b>Status currently configured:</b> <code>AI_PROVIDER=local</code>, so the assistant runs in local grounded retrieval mode. The "AI status" endpoint and the Settings screen show this honestly, and say that setting OpenAI, Anthropic or a local Ollama-style server switches to generative drafting over the same evidence.</p>
+
+  <h2>10.7 Multilingual consultation assistant and Memory Mode</h2>
+  <p>A consultation is a shared session between a patient and a doctor, with both languages visible side by side. Both sides must consent before it can begin. Each spoken or typed turn is stored as an <b>original</b> (speaker, language, exact words) and, separately, as a <b>translation</b> (target language, translated text, engine used, confidence, and an "uncertain" flag where appropriate). The original is never replaced by a translation.</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Input</b>The user types in a native script, dictates through the browser's microphone, or uploads an audio clip. Uploaded audio is transcribed on the server and, by default, not kept.</div>
+    <div class="step"><span class="n">2</span><b>Transcribe</b>With the local AI extras installed, faster-whisper (Whisper small) converts speech to text offline. This requires consent and reports honestly if no speech engine is available.</div>
+    <div class="step"><span class="n">3</span><b>Translate</b>NLLB-200 translates between 13 registered languages. Romanised text is flagged uncertain with an explanation; if no engine is available, the original is returned unchanged with provider "unavailable".</div>
+    <div class="step"><span class="n">4</span><b>Live session</b>A WebSocket carries turns in real time for the consultation room; a human-interpreter fallback message is shown where machine translation is unreliable.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Memory Mode &mdash; from conversation to memory, with consent</h3>
+      <p>The doctor presses <b>Generate draft summary</b>. LIFEKEY builds a structured draft (symptoms, history, findings, plan and so on) and turns it into a readable <b>plain-language summary</b> in the patient's consultation language, plus an English version. A correction note can be added. The patient sees the readable summary first; raw structured data stays under "Technical details (for developers)".</p>
+      <p style="margin-bottom:0"><b>Nothing enters medical memory until the patient confirms.</b> On confirmation, a summary event is written into the timeline and the confirmation is recorded. If there were no turns yet, the draft honestly says the consultation has no recorded content.</p>
+    </div>
+    <div class="card">
+      <h3>What to be realistic about</h3>
+      <ul>
+        <li>Machine translation of medical conversations is assistive only and is never a replacement for a qualified human interpreter.</li>
+        <li>Speech recognition accuracy drops in noisy rooms and with strong accents; the transcript is editable.</li>
+        <li>Consultation summaries are template-built from recorded turns in this build; they are clear and predictable, not creative prose.</li>
+        <li>Reading answers aloud uses the device's own speech voices, so voice availability varies by browser and operating system.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 continued ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">10</div>
+    <div>
+      <h1>Features explained simply <span style="font-size:11pt; color:#7b6ae0">(continued)</span></h1>
+      <div class="sub">Part two: sharing and people, emergency access, exports, administration and integrations.</div>
+    </div>
+  </div>
+
+  <h2>10.8 Consent, sharing links, family and caregivers</h2>
+  <p>The patient is the gatekeeper. Nothing is shared automatically except an emergency responder's time-limited emergency profile. For everyone else the patient creates a <b>consent</b>: it names the person, the <b>purpose</b> ("Clinical care", "Family support", "Caregiving"), the <b>topics</b> allowed (for example timeline, medications, appointments, allergies, or a wildcard for full clinical access), optionally specific records, and optionally an end date. A consent can be revoked at any moment, and every check is repeated on the server for each request. The demo patient grants her doctor full clinical scope, her brother a family slice (timeline, medicines, appointments, allergies) and her caregiver only medicines and appointments.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3>Expiring sharing links</h3>
+      <p>For a one-off share (for example with a new specialist), the patient can create a link with a scope, an optional expiry and a maximum number of uses. Anyone holding the link can open a read-only view at <code>/shared/&lt;token&gt;</code> without an account; every use is counted and logged, and the link can be revoked early.</p>
+    </div>
+    <div class="card">
+      <h3>Family &amp; caregiver journeys</h3>
+      <p>The patient sends an invitation to an email address. The relative or caregiver accepts from their own portal, which then shows <b>only linked patients</b> and only the shared slice. The relationship can be revoked from either side. Family access is never unrestricted.</p>
+    </div>
+    <div class="card">
+      <h3>Receipts and alerts</h3>
+      <p>Grants, revocations and accesses produce in-app notifications and appear in the patient's access history and audit trail. Access receipts can also be listed through the memory endpoints, so the patient can see who looked at what and when.</p>
+    </div>
+  </div>
+
+  <h2>10.9 The doctor portal</h2>
+  <p>A doctor account carries a professional profile: licence number, specialisation, hospital, department and a verified flag. In production-style registration a new doctor is inactive until an administrator verifies them. Once active, the doctor sees a list containing <b>only patients with an active consent</b>. Opening a patient shows the consented slice: allergies first, current medicines, the timeline, documents and a generated context brief. The doctor can add clinical notes, write prescriptions, and use <b>Quick Share</b> to send a consultation summary or prescription into the patient's memory, where it is clearly labelled with its source and verification status &mdash; and remains subject to the patient's consent. Removing the consent closes the door immediately; expired consents close it automatically.</p>
+
+  <h2>10.10 Emergency access &mdash; safe when the patient cannot speak</h2>
+  <p>Emergency access is the one situation where waiting for a patient's permission could cost a life. LIFEKEY solves this with a separate, public <b>emergency gate</b> at <code>/emergency</code> that shows <b>no patient data at all</b> until three things line up: the responder is entitled to ask, a reason is written down, and the request is logged. The result is a minimal, restricted profile available for <b>15 minutes</b>, after which it closes by itself. The patient is notified and can revoke it at any time.</p>
+
+  <h3>Three ways to prove entitlement</h3>
+  <div class="steps three">
+    <div class="step"><span class="n">1</span><b>No account: QR or patient code + PIN</b>The responder opens the no-account tab. They paste the QR link/token from the patient's phone or card, <i>or</i> type the printed patient code. Then they enter the patient's personal emergency PIN, their own name, optional organisation, a reason, and tick an attestation. The PIN is never printed on the QR or the card.</div>
+    <div class="step"><span class="n">2</span><b>Signed-in professional account</b>A responder, doctor or administrator signs in on the same page. They paste the QR token or patient code, write a reason, and request access. The session records that access was proved by account. Patient, family and caregiver accounts are refused and shown no data.</div>
+    <div class="step"><span class="n">3</span><b>QR or code unavailable: find the patient</b>A signed-in professional can look up a patient by registered phone number (at least 10 digits), by patient code, or by full name plus date of birth. A name alone is refused. The lookup returns identity confirmation only &mdash; name, patient code, date of birth, and whether an emergency PIN is enabled. <b>No medical data.</b> Every matched lookup is audited and shown in the patient's history; access still needs the normal reasoned request.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The safety rules around the PIN</h3>
+      <ul>
+        <li>Set by the patient on the Emergency settings page; stored only as a bcrypt hash; never displayed, printed, logged or put in a QR code.</li>
+        <li>Trivial PINs are rejected when chosen. Five wrong attempts lock PIN access to that patient for 15 minutes.</li>
+        <li>Wrong attempts and lockouts are audited as security events.</li>
+        <li>QR token or patient code alone grants nothing; the PIN is the second key when there is no professional account.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What the responder sees</h3>
+      <p style="margin-bottom:1.4mm">Only the minimum needed to treat safely:</p>
+      <ul>
+        <li>Name, patient code, date of birth.</li>
+        <li>Blood group (if the patient marked it verified), important warnings, allergies (with reaction and severity).</li>
+        <li>Current or recent medicines, active conditions, emergency contacts.</li>
+        <li>A note when relevant information is unresolved or unverified.</li>
+      </ul>
+      <p style="margin-bottom:0"><b>Never:</b> full documents, OCR text, raw files, stored paths, audit history, other patients, or anything unrelated to the emergency.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card white">
+      <h3>The printable Emergency Card (works offline)</h3>
+      <p>The patient downloads a PDF card from the Emergency settings page (also served at <code>/emergency/card</code>) containing the restricted emergency information and the patient code. It can be printed, folded into a wallet or kept in a bag. A responder who has no app and no internet reads the card directly and enters the patient code plus PIN when a phone is available. The PIN is not printed on the card.</p>
+    </div>
+    <div class="card white">
+      <h3>The honest edge case</h3>
+      <p style="margin-bottom:0">If there is no QR, no card, no patient code, no PIN and no LIFEKEY professional account, <b>LIFEKEY cannot safely identify the patient</b>. The page says exactly that and advises contacting local emergency services. LIFEKEY does not guess who someone is, and it does not connect to ambulance or hospital dispatch systems.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The life of an emergency session</h3>
+      <ol style="margin-bottom:0">
+        <li>Request is validated: token or code resolves to a patient; a reason and (for PIN access) an attestation are required.</li>
+        <li>A session is created for 15 minutes (configurable) with the access method recorded as <i>account</i> or <i>emergency_pin</i>.</li>
+        <li>The patient receives a notification; the session appears in Emergency settings and the access history.</li>
+        <li>Every read of the profile is re-checked for an active, unexpired, unrevoked session and audited.</li>
+        <li>When the time is up, or the patient presses <b>Revoke</b>, access stops immediately. After the event the patient can record a post-event review note; nothing is deleted.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Honest limits of emergency access</h3>
+      <ul style="margin-bottom:0">
+        <li>The profile is only as accurate as the records the patient uploaded and reviewed.</li>
+        <li>A shared PIN can be misused; lockout and patient notification reduce but do not remove that risk.</li>
+        <li>The printable card is not revocable once printed; the patient controls what it shows when generating it.</li>
+        <li>No integration with real emergency dispatch, ambulance services, NFC or wallet passes. Not a medical device.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.11 Briefs, completeness and lab history</h2>
+  <div class="grid3">
+    <div class="card"><h3>Context briefs</h3><p>A short pre-visit summary the patient can generate, choose which records to include, and share with a doctor. Available as a screen view and as a downloadable PDF. Useful for bringing a specialist up to speed in one page.</p></div>
+    <div class="card"><h3>Completeness index</h3><p>Shows how <b>well documented</b> the medical memory is &mdash; which areas have evidence and which are thin or missing. It is explicitly a documentation score, not a score of the person's health.</p></div>
+    <div class="card"><h3>Lab history</h3><p>Takes one test (for example HbA1c) and lays out every result in date order with values, units and reference ranges, making change over time easy to see. It does not interpret or diagnose.</p></div>
+  </div>
+
+  <h2>10.12 Notifications, audit and access receipts</h2>
+  <p>Every sensitive action leaves an <b>audit event</b>: who acted, in which role, what they did, which patient and resource were involved, whether it succeeded, and optional context. Audit events are written append-only. The patient's <b>Access history</b> shows who has seen or done what. <b>Notifications</b> alert the patient to new grants, revocations, accesses, emergency sessions and shares. When SMTP is configured these can also be emailed; otherwise they stay in the app and emails appear as files in the local outbox.</p>
+
+  <h2>10.13 Export and deletion requests</h2>
+  <p>Patient data belongs to the patient. The Export screen offers a full <b>JSON</b> copy, a <b>CSV</b> of clinical records, an <b>FHIR R4-style bundle</b> for interoperability, and a human-readable <b>PDF summary</b>. A patient who wants their data removed can submit a <b>deletion request</b>, which is logged and surfaced to administrators as a security event. Be clear about the limit: this build records and tracks the request; it does not run a fully automated data erase, and no formal retention policy has been certified.</p>
+
+  <h2>10.14 Administration</h2>
+  <p>Administrators manage the platform, not the medicine. They can list users, activate or deactivate accounts, and verify doctors and emergency professionals who registered and are waiting. They see system health, recent security events (failed logins, denied emergency access, revocations, deletion requests) and non-secret configuration. They cannot automatically read any patient's medical record. The first administrator is created securely from the server command line; public administrator registration is blocked.</p>
+
+  <h2>10.15 Integrations &mdash; honest adapters, clearly labelled demos</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:20%">Integration</th><th style="width:15%">Today's state</th><th>What it actually does</th></tr></thead>
+      <tbody>
+        <tr><td><b>ABDM / ABHA</b><br><span class="small">India's national digital health framework</span></td><td><span class="pill amber">Demo</span> sandbox mock</td><td>Lets the patient try the <i>shape</i> of the ABDM flow: discover a link, record a consent artefact, fetch a demo record into the patient's documents. Every item is labelled synthetic. A separate adapter seam exists for a future real connection, which would need NHA registration, credentials, callbacks, consent artefacts and FHIR encryption. No real ABDM data is fetched.</td></tr>
+        <tr><td><b>Diagnostic lab</b></td><td><span class="pill amber">Demo</span> provider</td><td>Returns synthetic lab results for a fictional patient profile and imports them as documents with provenance. A custom provider seam is defined for a real lab later.</td></tr>
+        <tr><td><b>Email import</b></td><td><span class="pill amber">Demo</span> local import</td><td>Imports a local sample email with an attached report. The real mailbox (IMAP) connection is an adapter seam only.</td></tr>
+        <tr><td><b>Hospital portal import</b></td><td><span class="pill amber">Demo</span> file import</td><td>Accepts a portal-exported report file into the normal document pipeline, clearly marked as portal source, subject to the same review and provenance rules.</td></tr>
+        <tr><td><b>Outbound email</b></td><td><span class="pill green">Real</span> when SMTP set, else outbox</td><td>Password reset and notification emails are sent through a real SMTP server if configured; otherwise written as files to <code>storage/outbox</code> so the flow can be tested without a mail account.</td></tr>
+        <tr><td><b>FHIR export</b></td><td><span class="pill green">Real</span> export builder</td><td>Produces FHIR R4-style resources and a bundle from the patient's recorded data. It is an export format, not a connection to a live FHIR server.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>10.16 Capability report and Settings</h2>
+  <p>The Settings screen shows the live state of the system, powered by the same data as the public capability endpoint. Each subsystem &mdash; database, storage, AI answers, OCR, speech recognition, translation, text-to-speech, email, ABDM, lab &mdash; reports one of four honest states: <b>real_local</b> (genuinely works offline), <b>configured</b> (an external provider has credentials), <b>demo</b> (clearly labelled simulation) or <b>unavailable</b> (with a suggestion such as "pip install -r backend/requirements-local-ai.txt"). It also shows whether files are encrypted at rest and the dimension of the local text embedding. No secret key is ever included.</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">11</div>
+    <div>
+      <h1>Security, privacy and safety</h1>
+      <div class="sub">What is already protected, and what still has to be true before real patients could use this.</div>
+    </div>
+  </div>
+
+  <p class="lead">Security in LIFEKEY follows one rule: <b>every access is checked on the server, in the same place, every time</b>. Hiding a button is never the control. On top of access control, the app leans on careful validation, honest fallbacks and an append-only record of what happened.</p>
+
+  <h2>11.1 What is implemented today</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:21%">Area</th><th>Protection in the current build</th></tr></thead>
+      <tbody>
+        <tr><td><b>Passwords</b></td><td>Stored only as bcrypt hashes (cost 12). Password reset uses a single-use, hashed, expiring token and cancels existing sessions; responses never reveal whether an email exists.</td></tr>
+        <tr><td><b>Login tokens</b></td><td>Signed JWT access tokens (12 hours by default) and rotating refresh tokens stored as hashes (7 days), revoked on logout. A missing, expired or tampered token is rejected.</td></tr>
+        <tr><td><b>Roles &amp; ownership</b></td><td>Role checks on every restricted endpoint; resource-level checks that the caller is the patient, a consented party, a linked family member or caregiver within scope, or holds an active emergency session. Administrators get no automatic medical access.</td></tr>
+        <tr><td><b>Consent enforcement</b></td><td>Consent scope, record-level limits, expiry and revocation are re-evaluated on each request, not just at login.</td></tr>
+        <tr><td><b>QR identities</b></td><td>32 random bytes per token, containing only an emergency link. QR alone reveals nothing; regeneration makes the old token invalid at once; revocation is permanent.</td></tr>
+        <tr><td><b>Emergency PIN &amp; sessions</b></td><td>PIN stored as a bcrypt hash, never echoed; five wrong attempts trigger a 15-minute lockout per patient; every attempt and lockout is audited. Emergency sessions are restricted, last 15 minutes, notify the patient, and can be revoked immediately. Lookups are identity-only and audited.</td></tr>
+        <tr><td><b>Uploads</b></td><td>Extension, declared MIME type, size limit and magic-byte checks; random server-side filenames; files served only through access-controlled downloads; the original is preserved for audit.</td></tr>
+        <tr><td><b>Files at rest</b></td><td>Optional symmetric encryption (Fernet) of stored files when <code>STORAGE_ENCRYPTION_KEY</code> is set; SHA-256 fingerprints for integrity and duplicate checks.</td></tr>
+        <tr><td><b>Input &amp; output</b></td><td>Every request body validated by typed schemas; unexpected errors are logged server-side and returned as a generic message without internals.</td></tr>
+        <tr><td><b>Web hardening</b></td><td>Strict CORS allowlist, security headers (no content-type sniffing, no framing, content security policy, HSTS, referrer and permissions policies), and sensible cache rules.</td></tr>
+        <tr><td><b>Rate limiting</b></td><td>Sliding window: 120 requests per minute overall, 20 per minute on emergency endpoints; in-memory by default, Redis when configured so limits are shared across servers.</td></tr>
+        <tr><td><b>Accountability</b></td><td>Append-only audit events for sensitive actions; in-app notifications; access history and receipts for the patient; security events visible to administrators.</td></tr>
+        <tr><td><b>Deployment safety</b></td><td>Production overlay skips synthetic seeding, does not publish database or Redis ports, runs migrations, terminates HTTPS with Caddy, blocks public admin registration and creates the first administrator from the server command line.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>11.2 What is not done yet &mdash; be honest about it</h2>
+  <div class="grid2">
+    <div class="callout rose" style="margin-top:0">
+      <b class="tag">Before any real patient data</b>
+      <ul style="margin-bottom:0">
+        <li>No formal penetration test or independent security audit has been done.</li>
+        <li>No HIPAA, GDPR, DPDP or ABDM certification, and no completed data-protection impact assessment or legal review.</li>
+        <li>No multi-factor authentication, single sign-on, or email verification at sign-up.</li>
+        <li>No automated scrubbing of personal details from log files.</li>
+        <li>No automated retention schedule or fully automated deletion pipeline; deletion requests are recorded and tracked.</li>
+        <li>No documented backup, restore and disaster-recovery procedure.</li>
+      </ul>
+    </div>
+    <div class="callout warn" style="margin-top:0">
+      <b class="tag">Technical caveats to know</b>
+      <ul style="margin-bottom:0">
+        <li>The browser stores the access token in local storage, and the interface does not auto-refresh it silently.</li>
+        <li>Files are not encrypted at rest unless the storage key is set; local model caches are never encrypted by the app.</li>
+        <li>The default rate limiter lives in one process's memory; multi-server setups need Redis.</li>
+        <li>An emergency PIN is a shared secret: lockout and notifications reduce misuse risk but do not eliminate it.</li>
+        <li>HTTPS is provided by the Caddy configuration or the hosting platform; running locally without it is for development only.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>11.3 Privacy by design &mdash; how data minimisation shows up</h2>
+  <div class="grid3">
+    <div class="card"><h3>Emergency sees little</h3><p>Only the restricted emergency profile is exposed to responders: warnings, blood group, allergies, medicines, conditions and contacts. Never full documents or history.</p></div>
+    <div class="card"><h3>AI searches narrowly</h3><p>The assistant builds its evidence only from records the caller is already allowed to see, scoped to one patient. It cannot search across patients.</p></div>
+    <div class="card"><h3>Audio is not kept</h3><p>Uploaded consultation audio is transcribed and, by default, not stored. Original turned text and separate translations are retained as the record.</p></div>
+    <div class="card"><h3>Demo is synthetic</h3><p>The seed, the generated PDFs and the ABDM/lab/email integrations are all clearly labelled synthetic. No real patient data ships with the project.</p></div>
+    <div class="card"><h3>Honest status</h3><p>Capability reporting tells users when something is demo or unavailable, so nobody mistakes a simulated translation or lookup for a real one.</p></div>
+    <div class="card"><h3>Audit everything</h3><p>Sensitive actions are recorded so misuse is discoverable, and the patient can read their own access history at any time.</p></div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">12</div>
+    <div>
+      <h1>Running and publishing the app</h1>
+      <div class="sub">Three ways to start LIFEKEY, the settings that matter, and the honest prerequisites for going online.</div>
+    </div>
+  </div>
+
+  <h2>12.1 Local quick start (Windows)</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>One command</b>Run <code>.\scripts\start.ps1</code> (or double-click <code>start.bat</code>). It checks Python and Node, creates a virtual environment, installs backend and frontend packages, generates a secret key, runs database migrations, seeds synthetic data, then starts the backend on port 8000 and the frontend on port 3000.</div>
+    <div class="step"><span class="n">2</span><b>Real local AI</b>Run <code>.\scripts\setup-local-ai.ps1</code> once to install the optional offline engines (RapidOCR, pypdfium2, faster-whisper, NLLB-200). Models download a single time; afterwards they work without internet.</div>
+    <div class="step"><span class="n">3</span><b>Open the app</b>Visit <code>http://localhost:3000</code>, choose a demo account on the login page, or open <code>http://localhost:8000/docs</code> to read the live API reference.</div>
+    <div class="step"><span class="n">4</span><b>Check the tests</b>Run <code>.\scripts\run-tests.ps1</code> to execute the 101 backend tests in an isolated temporary database.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Doing it manually</h3>
+      <p style="margin-bottom:1.4mm">From the project folder, in PowerShell:</p>
+      <p style="font-family:Consolas,monospace; font-size:7.8pt; background:#241b5e; color:#e4defc; padding:2.6mm 3mm; border-radius:2mm; line-height:1.65; margin-bottom:1.6mm">
+        python -m venv .venv<br>
+        .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt<br>
+        .\.venv\Scripts\python.exe -m alembic -c migrations\alembic.ini upgrade head<br>
+        .\.venv\Scripts\python.exe -m app.services.seed_cli<br>
+        .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8000<br>
+        npm --prefix frontend install<br>
+        npm --prefix frontend run dev
+      </p>
+      <p class="small" style="margin-bottom:0">Helper scripts also exist for each step: <code>migrate.ps1</code>, <code>seed.ps1</code>, <code>run-tests.ps1</code> and <code>make-zip.ps1</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Small operational tips</h3>
+      <ul style="margin-bottom:0">
+        <li>If Next.js refuses to start on OneDrive with a "readlink" error mentioning <code>.next\package.json</code>, stop the dev server, delete <code>frontend\.next</code> and start again.</li>
+        <li>Do not run <code>npm run build</code> while the dev server is running; stop it first.</li>
+        <li>The backend runs from the <code>backend</code> folder with <code>--app-dir backend</code>, and reads <code>.env</code> from the project root.</li>
+        <li>Logs from the launch scripts are written under <code>storage/logs</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>12.2 Docker: development and production</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Development stack</h3>
+      <p><code>docker compose up --build</code> starts four services: PostgreSQL 16 (with a real database instead of SQLite), Redis 7, the backend (runs migrations, seeds synthetic demo data, starts Uvicorn) and the frontend.</p>
+      <p style="margin-bottom:0">Useful for proving the app is not tied to SQLite, and for a reproducible environment on any operating system with Docker.</p>
+    </div>
+    <div class="card">
+      <h3>Production overlay</h3>
+      <p style="margin-bottom:1.4mm"><code>docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d</code> adds the safety changes:</p>
+      <ul style="margin-bottom:0">
+        <li>No synthetic seeding; migrations only.</li>
+        <li>Database and Redis ports are not published to the host.</li>
+        <li>Caddy terminates HTTPS with automatic certificates from <code>deploy/Caddyfile</code>.</li>
+        <li>Public administrator registration is blocked.</li>
+        <li>The first admin is created inside the container: <code>python -m app.services.admin_cli create-admin --email ... --password ... --name ...</code>, and pending doctors or emergency professionals are verified with <code>admin_cli verify-user --email ...</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout warn">
+    <b class="tag">What going live really needs</b>
+    <p style="margin-bottom:0">A production deployment needs a host, a domain name with DNS, HTTPS certificates, a managed PostgreSQL database, strong generated secrets kept in a vault (never committed), Redis and a persistent model-cache volume if local AI runs inside the container. The backend image installs only the base requirements; to use offline OCR, Whisper and NLLB inside Docker, add the local-AI requirements as an image layer and mount the model cache, as described in <code>docs/DEPLOYMENT.md</code>. And before real patient data: a privacy impact assessment, legal review, clinical safety review and a security audit.</p>
+  </div>
+
+  <h2>12.3 Settings that matter</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:27%">Setting</th><th style="width:24%">Default</th><th>What it controls</th></tr></thead>
+      <tbody>
+        <tr><td><code>APP_ENV</code></td><td><code>development</code></td><td>Switches on production registration rules when set to <code>production</code>.</td></tr>
+        <tr><td><code>SECRET_KEY</code></td><td>placeholder &mdash; replace</td><td>Signs login tokens. Must be long and random in any shared environment.</td></tr>
+        <tr><td><code>DATABASE_URL</code></td><td><code>sqlite:///./storage/lifekey.db</code></td><td>SQLite file locally; <code>postgresql+psycopg://...</code> for PostgreSQL.</td></tr>
+        <tr><td><code>ACCESS_TOKEN_EXPIRE_MINUTES</code> / <code>REFRESH_TOKEN_EXPIRE_DAYS</code></td><td>720 / 7</td><td>Access token lifetime (12 hours) and refresh token lifetime.</td></tr>
+        <tr><td><code>MAX_UPLOAD_BYTES</code></td><td>25 MB (26,214,400)</td><td>Largest accepted upload.</td></tr>
+        <tr><td><code>STORAGE_ENCRYPTION_KEY</code></td><td>empty</td><td>A Fernet key; when set, stored files are encrypted at rest.</td></tr>
+        <tr><td><code>EMERGENCY_SESSION_TTL_MINUTES</code></td><td>15</td><td>How long an emergency access session stays valid.</td></tr>
+        <tr><td><code>EMERGENCY_PIN_MAX_ATTEMPTS</code> / <code>EMERGENCY_PIN_LOCK_MINUTES</code></td><td>5 / 15</td><td>Wrong PIN attempts before lockout and how long the lockout lasts.</td></tr>
+        <tr><td><code>RATE_LIMIT_PER_MINUTE</code> / <code>EMERGENCY_RATE_LIMIT_PER_MINUTE</code></td><td>120 / 20</td><td>Request rate limits overall and on emergency endpoints.</td></tr>
+        <tr><td><code>AI_PROVIDER</code> / <code>EMBEDDING_PROVIDER</code></td><td><code>local</code> / <code>local</code></td><td>Grounded local answers and hashing embeddings by default; <code>openai</code>, <code>anthropic</code> or <code>local_llm</code> use a configured model and keys.</td></tr>
+        <tr><td><code>RAG_TOP_K</code></td><td>6</td><td>Number of evidence passages retrieved per question.</td></tr>
+        <tr><td><code>OCR_ENGINE</code> / <code>SPEECH_PROVIDER</code> / <code>TRANSLATION_PROVIDER</code></td><td><code>auto</code> / <code>auto</code> / <code>auto</code></td><td>Pick the best genuinely available local engine, then a configured cloud provider, else report unavailable honestly.</td></tr>
+        <tr><td><code>WHISPER_MODEL</code> / <code>NLLB_MODEL</code></td><td><code>small</code> / <code>facebook/nllb-200-distilled-600M</code></td><td>Speech and translation model choice. Local warm-up at startup can be disabled with <code>LOCAL_MODEL_WARMUP</code>.</td></tr>
+        <tr><td><code>EMAIL_DELIVERY</code> + <code>SMTP_*</code></td><td><code>outbox</code></td><td>Write emails to a local folder, or send them through a real SMTP server.</td></tr>
+        <tr><td><code>ABDM_PROVIDER</code> / <code>LAB_PROVIDER</code> / <code>EMAIL_PROVIDER</code></td><td><code>sandbox_mock</code> / <code>demo</code> / <code>local_import</code></td><td>Choose the external adapter. Demo adapters are always labelled as synthetic.</td></tr>
+        <tr><td><code>NEXT_PUBLIC_API_URL</code></td><td><code>http://localhost:8000</code></td><td>Where the frontend finds the backend API.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 5 &mdash; The most important environment settings. The complete annotated list is in <code>.env.example</code> at the project root.</p>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">13</div>
+    <div>
+      <h1>How quality is checked</h1>
+      <div class="sub">101 automated backend tests in 15 files, strict frontend checks, and hands-on browser verification.</div>
+    </div>
+  </div>
+
+  <p class="lead">The backend test suite runs against a fresh, temporary database, with a test configuration that forces the local simulation providers where a test needs predictable output. That means the tests never touch the demo database and never depend on a cloud service. Current result: <b>101 passed</b>. The frontend passes TypeScript type checking and a full production build.</p>
+
+  <div class="tbl-wrap">
+    <table class="t tight">
+      <thead><tr><th style="width:24%">Test file</th><th class="c" style="width:7%">Tests</th><th>What it proves</th></tr></thead>
+      <tbody>
+        <tr><td><code>test_ai_rag.py</code></td><td class="c">12</td><td>Answers come from the patient's own records with citations; missing information is answered "not documented"; "not documented" is not treated as a negative finding; conversations persist; one patient's AI cannot reach another's data; AI status is honest; consultation workflow and dual consent; languages; provider status; translation endpoint.</td></tr>
+        <tr><td><code>test_auth.py</code></td><td class="c">9</td><td>Registration creates a patient; demo registration works for all roles; invalid roles rejected; weak passwords rejected; wrong password rejected; protected endpoints demand a token; passwords never returned; admin has no automatic medical access; resource-level access enforced.</td></tr>
+        <tr><td><code>test_consent_rbac.py</code></td><td class="c">9</td><td>Doctor needs consent; doctor scope is limited; family access is scoped; family is never unrestricted; caregiver access; revocation works; expiry works; record-specific permissions; access history and notifications are produced.</td></tr>
+        <tr><td><code>test_documents.py</code></td><td class="c">11</td><td>PDF prescription and lab report are processed and extracted; bad types, content mismatch and empty files rejected; PNG upload gives honest OCR behaviour; duplicates detected; provenance recorded; fact review works; conflict detection and resolution; patient-reported items are labelled.</td></tr>
+        <tr><td><code>test_emergency.py</code></td><td class="c">7</td><td>QR workflow with reason; role enforcement; invalid tokens rejected; patient revocation; QR regeneration invalidates the old token; expiry; no data without a valid active session.</td></tr>
+        <tr><td><code>test_emergency_pin.py</code></td><td class="c">4</td><td>PIN set, change and remove; validation and never echoed; patient-only control; break-glass produces a restricted session, audit and notification, and can be revoked; lockout after wrong attempts and recovery afterwards.</td></tr>
+        <tr><td><code>test_emergency_fallbacks.py</code></td><td class="c">5</td><td>Resolve by patient code; break-glass with patient code plus PIN; professional access by patient code; lookup role checks; lookup by code, phone, and name plus date of birth, with audit and no data leakage.</td></tr>
+        <tr><td><code>test_local_engines.py</code></td><td class="c">13</td><td>Capability report is honest; real engines are used when available; unavailable behaviour is honest; romanised input gets an uncertainty warning; OCR fallbacks; outbox and SMTP fallback; transcription requires consent.</td></tr>
+        <tr><td><code>test_memory_integrity.py</code></td><td class="c">9</td><td>Unit and name normalisation; unit mismatch found; completeness; historical comparison; brief generation; export; persistence; doctor workflow.</td></tr>
+        <tr><td><code>test_new_features.py</code></td><td class="c">8</td><td>Locations; deltas, diff and life map; memory steward; consent receipts; appointment preparation; emergency card PDF; post-event review; AI evidence trail and abstention.</td></tr>
+        <tr><td><code>test_password_reset.py</code></td><td class="c">2</td><td>Full reset flow; no account enumeration.</td></tr>
+        <tr><td><code>test_production_registration.py</code></td><td class="c">3</td><td>Production blocks public admin registration; doctor accounts wait as inactive; patient accounts are active immediately.</td></tr>
+        <tr><td><code>test_refresh_tokens.py</code></td><td class="c">4</td><td>Refresh tokens are issued; rotation works; logout revokes; invalid refresh rejected.</td></tr>
+        <tr><td><code>test_storage_encryption.py</code></td><td class="c">2</td><td>Fernet encryption unit check; upload, processing and download through encrypted storage.</td></tr>
+        <tr><td><code>test_summary_plain.py</code></td><td class="c">3</td><td>Plain summary is readable and confirmed properly; patient-language summary with translations; an empty consultation gives an honest summary.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Frontend and live checks</h3>
+      <ul style="margin-bottom:0">
+        <li><code>npx --no-install tsc --noEmit</code> passes with no type errors.</li>
+        <li><code>npm run build</code> produces a clean production build.</li>
+        <li>Live browser verification covered: the emergency gate shows no data until verified; resolve by QR and patient code; break-glass with PIN and wrong-PIN error; phone lookup; the QR image renders on the Identity &amp; QR page (280&times;280 PNG with download and copy) and on the Emergency page (240&times;240); the emergency card downloads; a professional session can be created and revoked; no browser console errors.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How to run them</h3>
+      <p style="font-family:Consolas,monospace; font-size:8pt; background:#241b5e; color:#e4defc; padding:2.4mm 3mm; border-radius:2mm; line-height:1.65">.\scripts\run-tests.ps1<br># or directly:<br>.\.venv\Scripts\python.exe -m pytest tests -q<br><br>cd frontend<br>npx --no-install tsc --noEmit<br>npm run build</p>
+      <p class="small" style="margin-bottom:0">The full backend suite takes roughly three to five minutes on a normal laptop. Run the production build only while the dev server is stopped.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">14</div>
+    <div>
+      <h1>Honest limits and roadmap</h1>
+      <div class="sub">A clear-eyed list of what is real, what is demo, and what comes next.</div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:21%">Area</th><th style="width:11%">Status</th><th>What that means in practice</th></tr></thead>
+      <tbody>
+        <tr><td><b>Core app: accounts, documents, memory, sharing, emergency, export, admin</b></td><td><span class="pill green">Working</span></td><td>Genuinely implemented end to end and covered by automated tests.</td></tr>
+        <tr><td><b>Offline OCR, speech, translation</b></td><td><span class="pill green">Working</span> on the demo machine</td><td>Real pretrained models installed and used. On another machine they must be installed with the local-AI requirements; otherwise the feature reports itself unavailable rather than faking results.</td></tr>
+        <tr><td><b>AI answers</b></td><td><span class="pill">Working</span> local retrieval by default</td><td>The default mode assembles cited answers from retrieved sentences without a generative model. Smoother generative answering requires configuring a cloud or local LLM key.</td></tr>
+        <tr><td><b>Real ABDM / ABHA connection</b></td><td><span class="pill amber">Demo only</span></td><td>Sandbox mock. A real connection needs NHA registration as HIU/HIP, credentials, callbacks, consent artefacts, FHIR encryption and sandbox certification.</td></tr>
+        <tr><td><b>Lab, email import, hospital portal</b></td><td><span class="pill amber">Demo adapters</span></td><td>Clearly labelled synthetic data flows with adapter seams for real providers later.</td></tr>
+        <tr><td><b>Clinical or regulatory validation</b></td><td><span class="pill rose">Not present</span></td><td>Not a medical device; no clinical study; not certified under HIPAA, GDPR, DPDP or ABDM. Requires clinical validation, legal review, privacy impact assessment and regulatory clearance.</td></tr>
+        <tr><td><b>Public internet hosting</b></td><td><span class="pill rose">Not hosted</span></td><td>Deployment files are ready (Docker production overlay, Caddy, PostgreSQL, Redis), but no public server, domain or TLS certificate is provisioned by this project.</td></tr>
+        <tr><td><b>Clinical accuracy of extraction</b></td><td><span class="pill amber">Assistive</span></td><td>Pattern-based extraction is reliable for clear, well-structured documents and weaker for handwriting, unusual layouts and some regional scripts. Human review is mandatory by design.</td></tr>
+        <tr><td><b>Speech and translation quality</b></td><td><span class="pill amber">Assistive</span></td><td>Real local models, but not a substitute for a qualified human interpreter in clinical conversations; noisy audio and romanised text are weak spots that the app flags.</td></tr>
+        <tr><td><b>Emergency access</b></td><td><span class="pill green">Working</span> locally</td><td>QR or patient code plus PIN, signed-in lookup, 15-minute revoked-notified sessions, printable card. No integration with real dispatch or ambulance systems, and a printed card cannot be revoked.</td></tr>
+        <tr><td><b>Interface polish</b></td><td><span class="pill amber">Mostly plain</span></td><td>Main flows use plain language with a collapsed developer panel. Several secondary screens still show raw field names or JSON. Care tasks and reminders are API-first.</td></tr>
+        <tr><td><b>Operations</b></td><td><span class="pill amber">Basic</span></td><td>Exports exist, but there is no automated backup/restore tooling, no monitoring stack and no formal incident-response runbook.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>14.1 A realistic roadmap</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Next for the product</h3>
+      <ul style="margin-bottom:0">
+        <li>Real ABDM sandbox certification and a genuine HIU/HIP connection.</li>
+        <li>Human-interpreter escalation and improved Indic OCR for handwritten and regional-language documents.</li>
+        <li>Multi-factor login, email verification and automatic token renewal in the browser.</li>
+        <li>Plain-language redesign of the remaining secondary screens, and dedicated screens for care tasks and reminders.</li>
+        <li>Mobile-friendly offline access beyond the printable emergency card.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Next for trust and operations</h3>
+      <ul style="margin-bottom:0">
+        <li>Independent penetration test, threat model and clinical safety review.</li>
+        <li>Privacy impact assessment, retention schedule and a truly automated deletion pipeline.</li>
+        <li>Automated encrypted backups with tested restore, plus monitoring and alerting.</li>
+        <li>FHIR import as well as export, and configurable audit-log export for institutions.</li>
+        <li>If a model is ever trained, the full consent, de-identification, governance and evaluation programme described in section 8.4.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">15</div>
+    <div>
+      <h1>Plain-language glossary</h1>
+      <div class="sub">Every technical word used in this guide, explained in a sentence or two.</div>
+    </div>
+  </div>
+
+  <div class="gloss-grid">
+    <div><b>API (application programming interface)</b><span>The set of web addresses and rules a program uses to talk to another program. LIFEKEY's browser app talks to its server through the API.</span></div>
+    <div><b>REST / endpoint</b><span>A style of web API where each address (endpoint) does one job, such as "list documents" or "upload a file".</span></div>
+    <div><b>WebSocket</b><span>A two-way connection that stays open, so the server can push new information instantly. Used for live consultation turns.</span></div>
+    <div><b>Frontend / backend</b><span>The frontend is what runs in the browser and shows screens. The backend is the server that checks permissions, applies rules and stores data.</span></div>
+    <div><b>Next.js, React, TypeScript, Tailwind</b><span>The tools used to build the website: a page framework (Next.js), a way to build interfaces from reusable pieces (React), a version of JavaScript that checks types (TypeScript), and a styling toolkit (Tailwind).</span></div>
+    <div><b>FastAPI, Python, Pydantic</b><span>The backend language (Python), the web framework (FastAPI) and the library that validates every incoming request (Pydantic).</span></div>
+    <div><b>SQLAlchemy, Alembic</b><span>SQLAlchemy lets Python code work with database tables as objects. Alembic applies numbered database changes ("migrations") in order.</span></div>
+    <div><b>SQLite / PostgreSQL</b><span>Two relational databases. SQLite is a single file, perfect for local demos; PostgreSQL is a full server database used in Docker and production.</span></div>
+    <div><b>Database table</b><span>A grid of rows and columns for one kind of thing, such as users, medicines or audit events. LIFEKEY has 42.</span></div>
+    <div><b>Migration</b><span>A recorded, ordered change to the database structure so existing installations can be upgraded safely.</span></div>
+    <div><b>Docker, Docker Compose</b><span>A way to package the app and its services (database, cache, web server) so they run the same way on any machine.</span></div>
+    <div><b>Caddy</b><span>A web server that automatically obtains and renews HTTPS certificates so traffic is encrypted.</span></div>
+    <div><b>Cache / Redis</b><span>A fast shared memory store. LIFEKEY can use Redis so request-rate limits are shared when several server instances run.</span></div>
+    <div><b>JWT (JSON Web Token)</b><span>A signed digital pass. After login, the browser sends it with each request; the server checks the signature to know who is calling.</span></div>
+    <div><b>Access token / refresh token</b><span>The access token is the short-lived pass for everyday requests. The refresh token is a longer-lived secret used only to get a new access token, and it is revoked on logout.</span></div>
+    <div><b>Hashing / bcrypt / SHA-256</b><span>A one-way scramble. Passwords are hashed with bcrypt so nobody can read them back; files are fingerprinted with SHA-256 to detect duplicates and tampering.</span></div>
+    <div><b>Encryption (Fernet)</b><span>A two-way scramble that can be undone with the right key. Used optionally for files at rest so they are unreadable on disk without the key.</span></div>
+    <div><b>RBAC (role-based access control)</b><span>Deciding what someone may do from their role (patient, doctor, family, caregiver, emergency responder, administrator), checked on the server for every request.</span></div>
+    <div><b>Consent and scope</b><span>A patient's permission for someone to see certain topics or records, for a stated purpose, optionally until a date, and revocable at any time. "Scope" is the list of allowed topics.</span></div>
+    <div><b>Provenance</b><span>The record of where a piece of information came from: which document, date, page, original phrase, and who verified it.</span></div>
+    <div><b>Audit event</b><span>An append-only log entry saying who did what, when, to which record, and whether it succeeded. Used for accountability and the patient's access history.</span></div>
+    <div><b>OCR (optical character recognition)</b><span>Software that reads printed text out of images or scanned pages. LIFEKEY uses RapidOCR locally.</span></div>
+    <div><b>AI model / parameters</b><span>A computer program whose behaviour was learned from examples rather than written line by line. "Parameters" are the numbers it learned; 600M means 600 million of them.</span></div>
+    <div><b>LLM (large language model)</b><span>A model that generates or rewrites text. Optional in LIFEKEY; the default answering mode does not need one.</span></div>
+    <div><b>RAG (retrieval-augmented generation)</b><span>Answering from evidence: the app first finds relevant passages in the patient's records, then builds an answer from them with citations, instead of relying on a model's memory. Like an open-book exam.</span></div>
+    <div><b>Embedding / cosine similarity</b><span>Embedding: a list of numbers that stands for a piece of text and makes similar texts look alike. Cosine similarity: a number from &minus;1 to 1 that measures how alike two embeddings are. LIFEKEY's local version is a simple 256-slot word-hashing fingerprint, not a neural network.</span></div>
+    <div><b>Whisper / faster-whisper</b><span>OpenAI's open speech-recognition model, and a faster re-implementation that runs it locally on a CPU.</span></div>
+    <div><b>NLLB-200</b><span>Meta's "No Language Left Behind" translation model covering 200 languages; LIFEKEY uses its distilled 600-million-parameter version offline.</span></div>
+    <div><b>Transcription vs translation</b><span>Transcription writes down what was said in the original language. Translation converts that text into another language. LIFEKEY stores them separately.</span></div>
+    <div><b>Fine-tuning / training</b><span>Further adjusting a model using examples. LIFEKEY does no training or fine-tuning; it only uses pretrained models and the patient's own structured records.</span></div>
+    <div><b>Synthetic data / seed</b><span>Invented data created for safe demonstration. The "seed" is the script that fills a fresh database with this synthetic demo data.</span></div>
+    <div><b>FHIR</b><span>A standard format for exchanging health records between systems. LIFEKEY can export a FHIR R4-style bundle; it does not connect to a FHIR server.</span></div>
+    <div><b>ABDM / ABHA</b><span>India's Ayushman Bharat Digital Mission and its health-account identifier. The integration in LIFEKEY is a clearly labelled sandbox mock, not a real connection.</span></div>
+    <div><b>Sandbox mock / demo adapter</b><span>A stand-in that behaves like the real external service but returns synthetic data, always labelled as such.</span></div>
+    <div><b>Middleware</b><span>Code that runs around every request, such as adding security headers, enforcing rate limits, or turning unexpected errors into safe messages.</span></div>
+    <div><b>CORS / rate limiting</b><span>CORS: which websites are allowed to call the API from a browser. Rate limiting: capping how many requests can be made in a time window.</span></div>
+    <div><b>JWT / QR token</b><span>The QR token is a random secret string embedded in the QR code. It only identifies an emergency link; it contains no medical data and can be replaced at any time.</span></div>
+    <div><b>Lockout</b><span>Temporarily refusing further PIN attempts (here for 15 minutes after five wrong tries) to slow down guessing.</span></div>
+    <div><b>PDF text layer</b><span>The selectable text stored inside a digital PDF. If a PDF is only a scan of paper, it has no text layer and must be read by OCR.</span></div>
+    <div><b>Context brief</b><span>A short, patient-selected summary of important records to bring to a doctor's visit, viewable on screen or downloadable as a PDF.</span></div>
+    <div><b>Completeness index</b><span>A score of how well documented the medical memory is &mdash; not a score of the person's health.</span></div>
+    <div><b>Knowledge graph</b><span>Records linked to other records with a named relationship and supporting evidence, stored in a single database table of edges.</span></div>
+  </div>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">16</div>
+    <div>
+      <h1>Quick reference sheet</h1>
+      <div class="sub">Demo logins, emergency demo values, useful commands and where to find things.</div>
+    </div>
+  </div>
+
+  <h2>16.1 Demo accounts</h2>
+  <p>Password for every demo account: <b>LifekeyDemo123!</b> &nbsp;&middot;&nbsp; Emergency demo PIN for the patient: <b>4826</b> (seeded for the no-account flow).</p>
+  <div class="tbl-wrap compact">
+    <table class="t tight">
+      <thead><tr><th style="width:24%">Role</th><th style="width:32%">Email</th><th>Name in the demo data</th></tr></thead>
+      <tbody>
+        <tr><td>Patient</td><td><code>patient@lifekey.demo</code></td><td>Ananya Sharma (fictional)</td></tr>
+        <tr><td>Doctor</td><td><code>doctor@lifekey.demo</code></td><td>Dr. Rajesh Kumar, General Medicine, Synthetic City Hospital (verified)</td></tr>
+        <tr><td>Family member</td><td><code>family@lifekey.demo</code></td><td>Rohan Sharma (brother; scoped consent)</td></tr>
+        <tr><td>Caregiver</td><td><code>caregiver@lifekey.demo</code></td><td>Meera Nair (scoped consent: medicines and appointments)</td></tr>
+        <tr><td>Emergency medical professional</td><td><code>emergency@lifekey.demo</code></td><td>Emergency Responder</td></tr>
+        <tr><td>Administrator</td><td><code>admin@lifekey.demo</code></td><td>Demo Administrator</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>16.2 Emergency demo values (current local seed)</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Patient facts for lookup</h3>
+      <ul style="margin-bottom:0">
+        <li>Patient name: <b>Ananya Sharma</b></li>
+        <li>Date of birth: <b>1985-04-12</b></li>
+        <li>Registered phone: <b>+91-9000000000</b> (try <code>9000000000</code>)</li>
+        <li>Patient code: <b>LK-6C321B9E60</b></li>
+        <li>Emergency PIN: <b>4826</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>QR token and pages</h3>
+      <ul style="margin-bottom:0">
+        <li>QR token (demo database): <code style="word-break:break-all">ZgHJjubJePxM5OnwvXqvDRhGHlr5-BaICJZRWIqB8_U</code>. A fresh seed generates a new one.</li>
+        <li>Emergency gate <code>/emergency</code> &middot; public card <code>/emergency/card</code></li>
+        <li>Patient pages: <code>/app/identity</code> (QR) &middot; <code>/app/emergency</code> (PIN, card)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>16.3 Useful commands and addresses</h2>
+  <div class="tbl-wrap compact">
+    <table class="t tight">
+      <thead><tr><th style="width:38%">Command or address</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>.\scripts\start.ps1</code></td><td>Full local setup and launch (backend on 8000, frontend on 3000).</td></tr>
+        <tr><td><code>.\scripts\setup-local-ai.ps1</code></td><td>Installs and pre-downloads the offline OCR, speech and translation models.</td></tr>
+        <tr><td><code>.\scripts\run-tests.ps1</code></td><td>Runs the 101 backend tests against an isolated temporary database.</td></tr>
+        <tr><td><code>.\scripts\migrate.ps1</code> / <code>seed.ps1</code></td><td>Applies database migrations / seeds synthetic demo data.</td></tr>
+        <tr><td><code>start-docker.ps1</code> / <code>make-zip.ps1</code></td><td>Starts the Docker Compose stack / builds a clean release archive (optional <code>-Dest</code>).</td></tr>
+        <tr><td><code>python -m app.services.admin_cli ...</code></td><td>Creates the first administrator, or verifies pending privileged users (production).</td></tr>
+        <tr><td><code>http://localhost:3000</code> &middot; <code>http://localhost:8000/docs</code></td><td>The web app &middot; the interactive, auto-generated API reference.</td></tr>
+        <tr><td><code>GET /api/v1/system/capabilities</code></td><td>Honest live status of every engine and integration (no secrets, no login needed).</td></tr>
+        <tr><td><code>https://github.com/Mehaboobsania/LifeKey</code></td><td>Source repository, issue tracker and commit history.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b class="tag">A final word</b>
+    <p style="margin-bottom:0">LIFEKEY is a genuinely working, thoughtfully constrained demonstration of patient-owned medical memory. It reads real documents, runs real offline AI, enforces real consent rules and logs real access &mdash; and stops where honesty requires: synthetic data, no certified medical claims, no live ABDM connection, and no substitute for a clinician or a human interpreter.</p>
+  </div>
+
+  <p class="tiny" style="text-align:center; margin:2.4mm 0 0; line-height:1.55">
+    <b style="color:#241b5e">LIFEKEY &mdash; The Complete Project Guide in Plain Language</b> &nbsp;&middot;&nbsp; Release 1297b5a &nbsp;&middot;&nbsp; December 2026<br>
+    Synthetic demo data only &middot; Not medical advice and not a certified medical device &middot; Rebuild: <code>python docs/project-guide/build_guide.py</code>
+  </p>
+</section>
+
+</body>
+</html>

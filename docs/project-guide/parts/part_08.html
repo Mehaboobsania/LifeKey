@@ -1,0 +1,407 @@
+<!-- ============ 11 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">11</div>
+    <div>
+      <h1>Security, privacy and safety</h1>
+      <div class="sub">What is already protected, and what still has to be true before real patients could use this.</div>
+    </div>
+  </div>
+
+  <p class="lead">Security in LIFEKEY follows one rule: <b>every access is checked on the server, in the same place, every time</b>. Hiding a button is never the control. On top of access control, the app leans on careful validation, honest fallbacks and an append-only record of what happened.</p>
+
+  <h2>11.1 What is implemented today</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:21%">Area</th><th>Protection in the current build</th></tr></thead>
+      <tbody>
+        <tr><td><b>Passwords</b></td><td>Stored only as bcrypt hashes (cost 12). Password reset uses a single-use, hashed, expiring token and cancels existing sessions; responses never reveal whether an email exists.</td></tr>
+        <tr><td><b>Login tokens</b></td><td>Signed JWT access tokens (12 hours by default) and rotating refresh tokens stored as hashes (7 days), revoked on logout. A missing, expired or tampered token is rejected.</td></tr>
+        <tr><td><b>Roles &amp; ownership</b></td><td>Role checks on every restricted endpoint; resource-level checks that the caller is the patient, a consented party, a linked family member or caregiver within scope, or holds an active emergency session. Administrators get no automatic medical access.</td></tr>
+        <tr><td><b>Consent enforcement</b></td><td>Consent scope, record-level limits, expiry and revocation are re-evaluated on each request, not just at login.</td></tr>
+        <tr><td><b>QR identities</b></td><td>32 random bytes per token, containing only an emergency link. QR alone reveals nothing; regeneration makes the old token invalid at once; revocation is permanent.</td></tr>
+        <tr><td><b>Emergency PIN &amp; sessions</b></td><td>PIN stored as a bcrypt hash, never echoed; five wrong attempts trigger a 15-minute lockout per patient; every attempt and lockout is audited. Emergency sessions are restricted, last 15 minutes, notify the patient, and can be revoked immediately. Lookups are identity-only and audited.</td></tr>
+        <tr><td><b>Uploads</b></td><td>Extension, declared MIME type, size limit and magic-byte checks; random server-side filenames; files served only through access-controlled downloads; the original is preserved for audit.</td></tr>
+        <tr><td><b>Files at rest</b></td><td>Optional symmetric encryption (Fernet) of stored files when <code>STORAGE_ENCRYPTION_KEY</code> is set; SHA-256 fingerprints for integrity and duplicate checks.</td></tr>
+        <tr><td><b>Input &amp; output</b></td><td>Every request body validated by typed schemas; unexpected errors are logged server-side and returned as a generic message without internals.</td></tr>
+        <tr><td><b>Web hardening</b></td><td>Strict CORS allowlist, security headers (no content-type sniffing, no framing, content security policy, HSTS, referrer and permissions policies), and sensible cache rules.</td></tr>
+        <tr><td><b>Rate limiting</b></td><td>Sliding window: 120 requests per minute overall, 20 per minute on emergency endpoints; in-memory by default, Redis when configured so limits are shared across servers.</td></tr>
+        <tr><td><b>Accountability</b></td><td>Append-only audit events for sensitive actions; in-app notifications; access history and receipts for the patient; security events visible to administrators.</td></tr>
+        <tr><td><b>Deployment safety</b></td><td>Production overlay skips synthetic seeding, does not publish database or Redis ports, runs migrations, terminates HTTPS with Caddy, blocks public admin registration and creates the first administrator from the server command line.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>11.2 What is not done yet &mdash; be honest about it</h2>
+  <div class="grid2">
+    <div class="callout rose" style="margin-top:0">
+      <b class="tag">Before any real patient data</b>
+      <ul style="margin-bottom:0">
+        <li>No formal penetration test or independent security audit has been done.</li>
+        <li>No HIPAA, GDPR, DPDP or ABDM certification, and no completed data-protection impact assessment or legal review.</li>
+        <li>No multi-factor authentication, single sign-on, or email verification at sign-up.</li>
+        <li>No automated scrubbing of personal details from log files.</li>
+        <li>No automated retention schedule or fully automated deletion pipeline; deletion requests are recorded and tracked.</li>
+        <li>No documented backup, restore and disaster-recovery procedure.</li>
+      </ul>
+    </div>
+    <div class="callout warn" style="margin-top:0">
+      <b class="tag">Technical caveats to know</b>
+      <ul style="margin-bottom:0">
+        <li>The browser stores the access token in local storage, and the interface does not auto-refresh it silently.</li>
+        <li>Files are not encrypted at rest unless the storage key is set; local model caches are never encrypted by the app.</li>
+        <li>The default rate limiter lives in one process's memory; multi-server setups need Redis.</li>
+        <li>An emergency PIN is a shared secret: lockout and notifications reduce misuse risk but do not eliminate it.</li>
+        <li>HTTPS is provided by the Caddy configuration or the hosting platform; running locally without it is for development only.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>11.3 Privacy by design &mdash; how data minimisation shows up</h2>
+  <div class="grid3">
+    <div class="card"><h3>Emergency sees little</h3><p>Only the restricted emergency profile is exposed to responders: warnings, blood group, allergies, medicines, conditions and contacts. Never full documents or history.</p></div>
+    <div class="card"><h3>AI searches narrowly</h3><p>The assistant builds its evidence only from records the caller is already allowed to see, scoped to one patient. It cannot search across patients.</p></div>
+    <div class="card"><h3>Audio is not kept</h3><p>Uploaded consultation audio is transcribed and, by default, not stored. Original turned text and separate translations are retained as the record.</p></div>
+    <div class="card"><h3>Demo is synthetic</h3><p>The seed, the generated PDFs and the ABDM/lab/email integrations are all clearly labelled synthetic. No real patient data ships with the project.</p></div>
+    <div class="card"><h3>Honest status</h3><p>Capability reporting tells users when something is demo or unavailable, so nobody mistakes a simulated translation or lookup for a real one.</p></div>
+    <div class="card"><h3>Audit everything</h3><p>Sensitive actions are recorded so misuse is discoverable, and the patient can read their own access history at any time.</p></div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">12</div>
+    <div>
+      <h1>Running and publishing the app</h1>
+      <div class="sub">Three ways to start LIFEKEY, the settings that matter, and the honest prerequisites for going online.</div>
+    </div>
+  </div>
+
+  <h2>12.1 Local quick start (Windows)</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>One command</b>Run <code>.\scripts\start.ps1</code> (or double-click <code>start.bat</code>). It checks Python and Node, creates a virtual environment, installs backend and frontend packages, generates a secret key, runs database migrations, seeds synthetic data, then starts the backend on port 8000 and the frontend on port 3000.</div>
+    <div class="step"><span class="n">2</span><b>Real local AI</b>Run <code>.\scripts\setup-local-ai.ps1</code> once to install the optional offline engines (RapidOCR, pypdfium2, faster-whisper, NLLB-200). Models download a single time; afterwards they work without internet.</div>
+    <div class="step"><span class="n">3</span><b>Open the app</b>Visit <code>http://localhost:3000</code>, choose a demo account on the login page, or open <code>http://localhost:8000/docs</code> to read the live API reference.</div>
+    <div class="step"><span class="n">4</span><b>Check the tests</b>Run <code>.\scripts\run-tests.ps1</code> to execute the 101 backend tests in an isolated temporary database.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Doing it manually</h3>
+      <p style="margin-bottom:1.4mm">From the project folder, in PowerShell:</p>
+      <p style="font-family:Consolas,monospace; font-size:7.8pt; background:#241b5e; color:#e4defc; padding:2.6mm 3mm; border-radius:2mm; line-height:1.65; margin-bottom:1.6mm">
+        python -m venv .venv<br>
+        .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt<br>
+        .\.venv\Scripts\python.exe -m alembic -c migrations\alembic.ini upgrade head<br>
+        .\.venv\Scripts\python.exe -m app.services.seed_cli<br>
+        .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8000<br>
+        npm --prefix frontend install<br>
+        npm --prefix frontend run dev
+      </p>
+      <p class="small" style="margin-bottom:0">Helper scripts also exist for each step: <code>migrate.ps1</code>, <code>seed.ps1</code>, <code>run-tests.ps1</code> and <code>make-zip.ps1</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Small operational tips</h3>
+      <ul style="margin-bottom:0">
+        <li>If Next.js refuses to start on OneDrive with a "readlink" error mentioning <code>.next\package.json</code>, stop the dev server, delete <code>frontend\.next</code> and start again.</li>
+        <li>Do not run <code>npm run build</code> while the dev server is running; stop it first.</li>
+        <li>The backend runs from the <code>backend</code> folder with <code>--app-dir backend</code>, and reads <code>.env</code> from the project root.</li>
+        <li>Logs from the launch scripts are written under <code>storage/logs</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>12.2 Docker: development and production</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Development stack</h3>
+      <p><code>docker compose up --build</code> starts four services: PostgreSQL 16 (with a real database instead of SQLite), Redis 7, the backend (runs migrations, seeds synthetic demo data, starts Uvicorn) and the frontend.</p>
+      <p style="margin-bottom:0">Useful for proving the app is not tied to SQLite, and for a reproducible environment on any operating system with Docker.</p>
+    </div>
+    <div class="card">
+      <h3>Production overlay</h3>
+      <p style="margin-bottom:1.4mm"><code>docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d</code> adds the safety changes:</p>
+      <ul style="margin-bottom:0">
+        <li>No synthetic seeding; migrations only.</li>
+        <li>Database and Redis ports are not published to the host.</li>
+        <li>Caddy terminates HTTPS with automatic certificates from <code>deploy/Caddyfile</code>.</li>
+        <li>Public administrator registration is blocked.</li>
+        <li>The first admin is created inside the container: <code>python -m app.services.admin_cli create-admin --email ... --password ... --name ...</code>, and pending doctors or emergency professionals are verified with <code>admin_cli verify-user --email ...</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout warn">
+    <b class="tag">What going live really needs</b>
+    <p style="margin-bottom:0">A production deployment needs a host, a domain name with DNS, HTTPS certificates, a managed PostgreSQL database, strong generated secrets kept in a vault (never committed), Redis and a persistent model-cache volume if local AI runs inside the container. The backend image installs only the base requirements; to use offline OCR, Whisper and NLLB inside Docker, add the local-AI requirements as an image layer and mount the model cache, as described in <code>docs/DEPLOYMENT.md</code>. And before real patient data: a privacy impact assessment, legal review, clinical safety review and a security audit.</p>
+  </div>
+
+  <h2>12.3 Settings that matter</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:27%">Setting</th><th style="width:24%">Default</th><th>What it controls</th></tr></thead>
+      <tbody>
+        <tr><td><code>APP_ENV</code></td><td><code>development</code></td><td>Switches on production registration rules when set to <code>production</code>.</td></tr>
+        <tr><td><code>SECRET_KEY</code></td><td>placeholder &mdash; replace</td><td>Signs login tokens. Must be long and random in any shared environment.</td></tr>
+        <tr><td><code>DATABASE_URL</code></td><td><code>sqlite:///./storage/lifekey.db</code></td><td>SQLite file locally; <code>postgresql+psycopg://...</code> for PostgreSQL.</td></tr>
+        <tr><td><code>ACCESS_TOKEN_EXPIRE_MINUTES</code> / <code>REFRESH_TOKEN_EXPIRE_DAYS</code></td><td>720 / 7</td><td>Access token lifetime (12 hours) and refresh token lifetime.</td></tr>
+        <tr><td><code>MAX_UPLOAD_BYTES</code></td><td>25 MB (26,214,400)</td><td>Largest accepted upload.</td></tr>
+        <tr><td><code>STORAGE_ENCRYPTION_KEY</code></td><td>empty</td><td>A Fernet key; when set, stored files are encrypted at rest.</td></tr>
+        <tr><td><code>EMERGENCY_SESSION_TTL_MINUTES</code></td><td>15</td><td>How long an emergency access session stays valid.</td></tr>
+        <tr><td><code>EMERGENCY_PIN_MAX_ATTEMPTS</code> / <code>EMERGENCY_PIN_LOCK_MINUTES</code></td><td>5 / 15</td><td>Wrong PIN attempts before lockout and how long the lockout lasts.</td></tr>
+        <tr><td><code>RATE_LIMIT_PER_MINUTE</code> / <code>EMERGENCY_RATE_LIMIT_PER_MINUTE</code></td><td>120 / 20</td><td>Request rate limits overall and on emergency endpoints.</td></tr>
+        <tr><td><code>AI_PROVIDER</code> / <code>EMBEDDING_PROVIDER</code></td><td><code>local</code> / <code>local</code></td><td>Grounded local answers and hashing embeddings by default; <code>openai</code>, <code>anthropic</code> or <code>local_llm</code> use a configured model and keys.</td></tr>
+        <tr><td><code>RAG_TOP_K</code></td><td>6</td><td>Number of evidence passages retrieved per question.</td></tr>
+        <tr><td><code>OCR_ENGINE</code> / <code>SPEECH_PROVIDER</code> / <code>TRANSLATION_PROVIDER</code></td><td><code>auto</code> / <code>auto</code> / <code>auto</code></td><td>Pick the best genuinely available local engine, then a configured cloud provider, else report unavailable honestly.</td></tr>
+        <tr><td><code>WHISPER_MODEL</code> / <code>NLLB_MODEL</code></td><td><code>small</code> / <code>facebook/nllb-200-distilled-600M</code></td><td>Speech and translation model choice. Local warm-up at startup can be disabled with <code>LOCAL_MODEL_WARMUP</code>.</td></tr>
+        <tr><td><code>EMAIL_DELIVERY</code> + <code>SMTP_*</code></td><td><code>outbox</code></td><td>Write emails to a local folder, or send them through a real SMTP server.</td></tr>
+        <tr><td><code>ABDM_PROVIDER</code> / <code>LAB_PROVIDER</code> / <code>EMAIL_PROVIDER</code></td><td><code>sandbox_mock</code> / <code>demo</code> / <code>local_import</code></td><td>Choose the external adapter. Demo adapters are always labelled as synthetic.</td></tr>
+        <tr><td><code>NEXT_PUBLIC_API_URL</code></td><td><code>http://localhost:8000</code></td><td>Where the frontend finds the backend API.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Table 5 &mdash; The most important environment settings. The complete annotated list is in <code>.env.example</code> at the project root.</p>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">13</div>
+    <div>
+      <h1>How quality is checked</h1>
+      <div class="sub">101 automated backend tests in 15 files, strict frontend checks, and hands-on browser verification.</div>
+    </div>
+  </div>
+
+  <p class="lead">The backend test suite runs against a fresh, temporary database, with a test configuration that forces the local simulation providers where a test needs predictable output. That means the tests never touch the demo database and never depend on a cloud service. Current result: <b>101 passed</b>. The frontend passes TypeScript type checking and a full production build.</p>
+
+  <div class="tbl-wrap">
+    <table class="t tight">
+      <thead><tr><th style="width:24%">Test file</th><th class="c" style="width:7%">Tests</th><th>What it proves</th></tr></thead>
+      <tbody>
+        <tr><td><code>test_ai_rag.py</code></td><td class="c">12</td><td>Answers come from the patient's own records with citations; missing information is answered "not documented"; "not documented" is not treated as a negative finding; conversations persist; one patient's AI cannot reach another's data; AI status is honest; consultation workflow and dual consent; languages; provider status; translation endpoint.</td></tr>
+        <tr><td><code>test_auth.py</code></td><td class="c">9</td><td>Registration creates a patient; demo registration works for all roles; invalid roles rejected; weak passwords rejected; wrong password rejected; protected endpoints demand a token; passwords never returned; admin has no automatic medical access; resource-level access enforced.</td></tr>
+        <tr><td><code>test_consent_rbac.py</code></td><td class="c">9</td><td>Doctor needs consent; doctor scope is limited; family access is scoped; family is never unrestricted; caregiver access; revocation works; expiry works; record-specific permissions; access history and notifications are produced.</td></tr>
+        <tr><td><code>test_documents.py</code></td><td class="c">11</td><td>PDF prescription and lab report are processed and extracted; bad types, content mismatch and empty files rejected; PNG upload gives honest OCR behaviour; duplicates detected; provenance recorded; fact review works; conflict detection and resolution; patient-reported items are labelled.</td></tr>
+        <tr><td><code>test_emergency.py</code></td><td class="c">7</td><td>QR workflow with reason; role enforcement; invalid tokens rejected; patient revocation; QR regeneration invalidates the old token; expiry; no data without a valid active session.</td></tr>
+        <tr><td><code>test_emergency_pin.py</code></td><td class="c">4</td><td>PIN set, change and remove; validation and never echoed; patient-only control; break-glass produces a restricted session, audit and notification, and can be revoked; lockout after wrong attempts and recovery afterwards.</td></tr>
+        <tr><td><code>test_emergency_fallbacks.py</code></td><td class="c">5</td><td>Resolve by patient code; break-glass with patient code plus PIN; professional access by patient code; lookup role checks; lookup by code, phone, and name plus date of birth, with audit and no data leakage.</td></tr>
+        <tr><td><code>test_local_engines.py</code></td><td class="c">13</td><td>Capability report is honest; real engines are used when available; unavailable behaviour is honest; romanised input gets an uncertainty warning; OCR fallbacks; outbox and SMTP fallback; transcription requires consent.</td></tr>
+        <tr><td><code>test_memory_integrity.py</code></td><td class="c">9</td><td>Unit and name normalisation; unit mismatch found; completeness; historical comparison; brief generation; export; persistence; doctor workflow.</td></tr>
+        <tr><td><code>test_new_features.py</code></td><td class="c">8</td><td>Locations; deltas, diff and life map; memory steward; consent receipts; appointment preparation; emergency card PDF; post-event review; AI evidence trail and abstention.</td></tr>
+        <tr><td><code>test_password_reset.py</code></td><td class="c">2</td><td>Full reset flow; no account enumeration.</td></tr>
+        <tr><td><code>test_production_registration.py</code></td><td class="c">3</td><td>Production blocks public admin registration; doctor accounts wait as inactive; patient accounts are active immediately.</td></tr>
+        <tr><td><code>test_refresh_tokens.py</code></td><td class="c">4</td><td>Refresh tokens are issued; rotation works; logout revokes; invalid refresh rejected.</td></tr>
+        <tr><td><code>test_storage_encryption.py</code></td><td class="c">2</td><td>Fernet encryption unit check; upload, processing and download through encrypted storage.</td></tr>
+        <tr><td><code>test_summary_plain.py</code></td><td class="c">3</td><td>Plain summary is readable and confirmed properly; patient-language summary with translations; an empty consultation gives an honest summary.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Frontend and live checks</h3>
+      <ul style="margin-bottom:0">
+        <li><code>npx --no-install tsc --noEmit</code> passes with no type errors.</li>
+        <li><code>npm run build</code> produces a clean production build.</li>
+        <li>Live browser verification covered: the emergency gate shows no data until verified; resolve by QR and patient code; break-glass with PIN and wrong-PIN error; phone lookup; the QR image renders on the Identity &amp; QR page (280&times;280 PNG with download and copy) and on the Emergency page (240&times;240); the emergency card downloads; a professional session can be created and revoked; no browser console errors.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How to run them</h3>
+      <p style="font-family:Consolas,monospace; font-size:8pt; background:#241b5e; color:#e4defc; padding:2.4mm 3mm; border-radius:2mm; line-height:1.65">.\scripts\run-tests.ps1<br># or directly:<br>.\.venv\Scripts\python.exe -m pytest tests -q<br><br>cd frontend<br>npx --no-install tsc --noEmit<br>npm run build</p>
+      <p class="small" style="margin-bottom:0">The full backend suite takes roughly three to five minutes on a normal laptop. Run the production build only while the dev server is stopped.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">14</div>
+    <div>
+      <h1>Honest limits and roadmap</h1>
+      <div class="sub">A clear-eyed list of what is real, what is demo, and what comes next.</div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:21%">Area</th><th style="width:11%">Status</th><th>What that means in practice</th></tr></thead>
+      <tbody>
+        <tr><td><b>Core app: accounts, documents, memory, sharing, emergency, export, admin</b></td><td><span class="pill green">Working</span></td><td>Genuinely implemented end to end and covered by automated tests.</td></tr>
+        <tr><td><b>Offline OCR, speech, translation</b></td><td><span class="pill green">Working</span> on the demo machine</td><td>Real pretrained models installed and used. On another machine they must be installed with the local-AI requirements; otherwise the feature reports itself unavailable rather than faking results.</td></tr>
+        <tr><td><b>AI answers</b></td><td><span class="pill">Working</span> local retrieval by default</td><td>The default mode assembles cited answers from retrieved sentences without a generative model. Smoother generative answering requires configuring a cloud or local LLM key.</td></tr>
+        <tr><td><b>Real ABDM / ABHA connection</b></td><td><span class="pill amber">Demo only</span></td><td>Sandbox mock. A real connection needs NHA registration as HIU/HIP, credentials, callbacks, consent artefacts, FHIR encryption and sandbox certification.</td></tr>
+        <tr><td><b>Lab, email import, hospital portal</b></td><td><span class="pill amber">Demo adapters</span></td><td>Clearly labelled synthetic data flows with adapter seams for real providers later.</td></tr>
+        <tr><td><b>Clinical or regulatory validation</b></td><td><span class="pill rose">Not present</span></td><td>Not a medical device; no clinical study; not certified under HIPAA, GDPR, DPDP or ABDM. Requires clinical validation, legal review, privacy impact assessment and regulatory clearance.</td></tr>
+        <tr><td><b>Public internet hosting</b></td><td><span class="pill rose">Not hosted</span></td><td>Deployment files are ready (Docker production overlay, Caddy, PostgreSQL, Redis), but no public server, domain or TLS certificate is provisioned by this project.</td></tr>
+        <tr><td><b>Clinical accuracy of extraction</b></td><td><span class="pill amber">Assistive</span></td><td>Pattern-based extraction is reliable for clear, well-structured documents and weaker for handwriting, unusual layouts and some regional scripts. Human review is mandatory by design.</td></tr>
+        <tr><td><b>Speech and translation quality</b></td><td><span class="pill amber">Assistive</span></td><td>Real local models, but not a substitute for a qualified human interpreter in clinical conversations; noisy audio and romanised text are weak spots that the app flags.</td></tr>
+        <tr><td><b>Emergency access</b></td><td><span class="pill green">Working</span> locally</td><td>QR or patient code plus PIN, signed-in lookup, 15-minute revoked-notified sessions, printable card. No integration with real dispatch or ambulance systems, and a printed card cannot be revoked.</td></tr>
+        <tr><td><b>Interface polish</b></td><td><span class="pill amber">Mostly plain</span></td><td>Main flows use plain language with a collapsed developer panel. Several secondary screens still show raw field names or JSON. Care tasks and reminders are API-first.</td></tr>
+        <tr><td><b>Operations</b></td><td><span class="pill amber">Basic</span></td><td>Exports exist, but there is no automated backup/restore tooling, no monitoring stack and no formal incident-response runbook.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>14.1 A realistic roadmap</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Next for the product</h3>
+      <ul style="margin-bottom:0">
+        <li>Real ABDM sandbox certification and a genuine HIU/HIP connection.</li>
+        <li>Human-interpreter escalation and improved Indic OCR for handwritten and regional-language documents.</li>
+        <li>Multi-factor login, email verification and automatic token renewal in the browser.</li>
+        <li>Plain-language redesign of the remaining secondary screens, and dedicated screens for care tasks and reminders.</li>
+        <li>Mobile-friendly offline access beyond the printable emergency card.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Next for trust and operations</h3>
+      <ul style="margin-bottom:0">
+        <li>Independent penetration test, threat model and clinical safety review.</li>
+        <li>Privacy impact assessment, retention schedule and a truly automated deletion pipeline.</li>
+        <li>Automated encrypted backups with tested restore, plus monitoring and alerting.</li>
+        <li>FHIR import as well as export, and configurable audit-log export for institutions.</li>
+        <li>If a model is ever trained, the full consent, de-identification, governance and evaluation programme described in section 8.4.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">15</div>
+    <div>
+      <h1>Plain-language glossary</h1>
+      <div class="sub">Every technical word used in this guide, explained in a sentence or two.</div>
+    </div>
+  </div>
+
+  <div class="gloss-grid">
+    <div><b>API (application programming interface)</b><span>The set of web addresses and rules a program uses to talk to another program. LIFEKEY's browser app talks to its server through the API.</span></div>
+    <div><b>REST / endpoint</b><span>A style of web API where each address (endpoint) does one job, such as "list documents" or "upload a file".</span></div>
+    <div><b>WebSocket</b><span>A two-way connection that stays open, so the server can push new information instantly. Used for live consultation turns.</span></div>
+    <div><b>Frontend / backend</b><span>The frontend is what runs in the browser and shows screens. The backend is the server that checks permissions, applies rules and stores data.</span></div>
+    <div><b>Next.js, React, TypeScript, Tailwind</b><span>The tools used to build the website: a page framework (Next.js), a way to build interfaces from reusable pieces (React), a version of JavaScript that checks types (TypeScript), and a styling toolkit (Tailwind).</span></div>
+    <div><b>FastAPI, Python, Pydantic</b><span>The backend language (Python), the web framework (FastAPI) and the library that validates every incoming request (Pydantic).</span></div>
+    <div><b>SQLAlchemy, Alembic</b><span>SQLAlchemy lets Python code work with database tables as objects. Alembic applies numbered database changes ("migrations") in order.</span></div>
+    <div><b>SQLite / PostgreSQL</b><span>Two relational databases. SQLite is a single file, perfect for local demos; PostgreSQL is a full server database used in Docker and production.</span></div>
+    <div><b>Database table</b><span>A grid of rows and columns for one kind of thing, such as users, medicines or audit events. LIFEKEY has 42.</span></div>
+    <div><b>Migration</b><span>A recorded, ordered change to the database structure so existing installations can be upgraded safely.</span></div>
+    <div><b>Docker, Docker Compose</b><span>A way to package the app and its services (database, cache, web server) so they run the same way on any machine.</span></div>
+    <div><b>Caddy</b><span>A web server that automatically obtains and renews HTTPS certificates so traffic is encrypted.</span></div>
+    <div><b>Cache / Redis</b><span>A fast shared memory store. LIFEKEY can use Redis so request-rate limits are shared when several server instances run.</span></div>
+    <div><b>JWT (JSON Web Token)</b><span>A signed digital pass. After login, the browser sends it with each request; the server checks the signature to know who is calling.</span></div>
+    <div><b>Access token / refresh token</b><span>The access token is the short-lived pass for everyday requests. The refresh token is a longer-lived secret used only to get a new access token, and it is revoked on logout.</span></div>
+    <div><b>Hashing / bcrypt / SHA-256</b><span>A one-way scramble. Passwords are hashed with bcrypt so nobody can read them back; files are fingerprinted with SHA-256 to detect duplicates and tampering.</span></div>
+    <div><b>Encryption (Fernet)</b><span>A two-way scramble that can be undone with the right key. Used optionally for files at rest so they are unreadable on disk without the key.</span></div>
+    <div><b>RBAC (role-based access control)</b><span>Deciding what someone may do from their role (patient, doctor, family, caregiver, emergency responder, administrator), checked on the server for every request.</span></div>
+    <div><b>Consent and scope</b><span>A patient's permission for someone to see certain topics or records, for a stated purpose, optionally until a date, and revocable at any time. "Scope" is the list of allowed topics.</span></div>
+    <div><b>Provenance</b><span>The record of where a piece of information came from: which document, date, page, original phrase, and who verified it.</span></div>
+    <div><b>Audit event</b><span>An append-only log entry saying who did what, when, to which record, and whether it succeeded. Used for accountability and the patient's access history.</span></div>
+    <div><b>OCR (optical character recognition)</b><span>Software that reads printed text out of images or scanned pages. LIFEKEY uses RapidOCR locally.</span></div>
+    <div><b>AI model / parameters</b><span>A computer program whose behaviour was learned from examples rather than written line by line. "Parameters" are the numbers it learned; 600M means 600 million of them.</span></div>
+    <div><b>LLM (large language model)</b><span>A model that generates or rewrites text. Optional in LIFEKEY; the default answering mode does not need one.</span></div>
+    <div><b>RAG (retrieval-augmented generation)</b><span>Answering from evidence: the app first finds relevant passages in the patient's records, then builds an answer from them with citations, instead of relying on a model's memory. Like an open-book exam.</span></div>
+    <div><b>Embedding / cosine similarity</b><span>Embedding: a list of numbers that stands for a piece of text and makes similar texts look alike. Cosine similarity: a number from &minus;1 to 1 that measures how alike two embeddings are. LIFEKEY's local version is a simple 256-slot word-hashing fingerprint, not a neural network.</span></div>
+    <div><b>Whisper / faster-whisper</b><span>OpenAI's open speech-recognition model, and a faster re-implementation that runs it locally on a CPU.</span></div>
+    <div><b>NLLB-200</b><span>Meta's "No Language Left Behind" translation model covering 200 languages; LIFEKEY uses its distilled 600-million-parameter version offline.</span></div>
+    <div><b>Transcription vs translation</b><span>Transcription writes down what was said in the original language. Translation converts that text into another language. LIFEKEY stores them separately.</span></div>
+    <div><b>Fine-tuning / training</b><span>Further adjusting a model using examples. LIFEKEY does no training or fine-tuning; it only uses pretrained models and the patient's own structured records.</span></div>
+    <div><b>Synthetic data / seed</b><span>Invented data created for safe demonstration. The "seed" is the script that fills a fresh database with this synthetic demo data.</span></div>
+    <div><b>FHIR</b><span>A standard format for exchanging health records between systems. LIFEKEY can export a FHIR R4-style bundle; it does not connect to a FHIR server.</span></div>
+    <div><b>ABDM / ABHA</b><span>India's Ayushman Bharat Digital Mission and its health-account identifier. The integration in LIFEKEY is a clearly labelled sandbox mock, not a real connection.</span></div>
+    <div><b>Sandbox mock / demo adapter</b><span>A stand-in that behaves like the real external service but returns synthetic data, always labelled as such.</span></div>
+    <div><b>Middleware</b><span>Code that runs around every request, such as adding security headers, enforcing rate limits, or turning unexpected errors into safe messages.</span></div>
+    <div><b>CORS / rate limiting</b><span>CORS: which websites are allowed to call the API from a browser. Rate limiting: capping how many requests can be made in a time window.</span></div>
+    <div><b>JWT / QR token</b><span>The QR token is a random secret string embedded in the QR code. It only identifies an emergency link; it contains no medical data and can be replaced at any time.</span></div>
+    <div><b>Lockout</b><span>Temporarily refusing further PIN attempts (here for 15 minutes after five wrong tries) to slow down guessing.</span></div>
+    <div><b>PDF text layer</b><span>The selectable text stored inside a digital PDF. If a PDF is only a scan of paper, it has no text layer and must be read by OCR.</span></div>
+    <div><b>Context brief</b><span>A short, patient-selected summary of important records to bring to a doctor's visit, viewable on screen or downloadable as a PDF.</span></div>
+    <div><b>Completeness index</b><span>A score of how well documented the medical memory is &mdash; not a score of the person's health.</span></div>
+    <div><b>Knowledge graph</b><span>Records linked to other records with a named relationship and supporting evidence, stored in a single database table of edges.</span></div>
+  </div>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="section fresh">
+  <div class="sec-head">
+    <div class="sec-num">16</div>
+    <div>
+      <h1>Quick reference sheet</h1>
+      <div class="sub">Demo logins, emergency demo values, useful commands and where to find things.</div>
+    </div>
+  </div>
+
+  <h2>16.1 Demo accounts</h2>
+  <p>Password for every demo account: <b>LifekeyDemo123!</b> &nbsp;&middot;&nbsp; Emergency demo PIN for the patient: <b>4826</b> (seeded for the no-account flow).</p>
+  <div class="tbl-wrap compact">
+    <table class="t tight">
+      <thead><tr><th style="width:24%">Role</th><th style="width:32%">Email</th><th>Name in the demo data</th></tr></thead>
+      <tbody>
+        <tr><td>Patient</td><td><code>patient@lifekey.demo</code></td><td>Ananya Sharma (fictional)</td></tr>
+        <tr><td>Doctor</td><td><code>doctor@lifekey.demo</code></td><td>Dr. Rajesh Kumar, General Medicine, Synthetic City Hospital (verified)</td></tr>
+        <tr><td>Family member</td><td><code>family@lifekey.demo</code></td><td>Rohan Sharma (brother; scoped consent)</td></tr>
+        <tr><td>Caregiver</td><td><code>caregiver@lifekey.demo</code></td><td>Meera Nair (scoped consent: medicines and appointments)</td></tr>
+        <tr><td>Emergency medical professional</td><td><code>emergency@lifekey.demo</code></td><td>Emergency Responder</td></tr>
+        <tr><td>Administrator</td><td><code>admin@lifekey.demo</code></td><td>Demo Administrator</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>16.2 Emergency demo values (current local seed)</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Patient facts for lookup</h3>
+      <ul style="margin-bottom:0">
+        <li>Patient name: <b>Ananya Sharma</b></li>
+        <li>Date of birth: <b>1985-04-12</b></li>
+        <li>Registered phone: <b>+91-9000000000</b> (try <code>9000000000</code>)</li>
+        <li>Patient code: <b>LK-6C321B9E60</b></li>
+        <li>Emergency PIN: <b>4826</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>QR token and pages</h3>
+      <ul style="margin-bottom:0">
+        <li>QR token (demo database): <code style="word-break:break-all">ZgHJjubJePxM5OnwvXqvDRhGHlr5-BaICJZRWIqB8_U</code>. A fresh seed generates a new one.</li>
+        <li>Emergency gate <code>/emergency</code> &middot; public card <code>/emergency/card</code></li>
+        <li>Patient pages: <code>/app/identity</code> (QR) &middot; <code>/app/emergency</code> (PIN, card)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>16.3 Useful commands and addresses</h2>
+  <div class="tbl-wrap compact">
+    <table class="t tight">
+      <thead><tr><th style="width:38%">Command or address</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>.\scripts\start.ps1</code></td><td>Full local setup and launch (backend on 8000, frontend on 3000).</td></tr>
+        <tr><td><code>.\scripts\setup-local-ai.ps1</code></td><td>Installs and pre-downloads the offline OCR, speech and translation models.</td></tr>
+        <tr><td><code>.\scripts\run-tests.ps1</code></td><td>Runs the 101 backend tests against an isolated temporary database.</td></tr>
+        <tr><td><code>.\scripts\migrate.ps1</code> / <code>seed.ps1</code></td><td>Applies database migrations / seeds synthetic demo data.</td></tr>
+        <tr><td><code>start-docker.ps1</code> / <code>make-zip.ps1</code></td><td>Starts the Docker Compose stack / builds a clean release archive (optional <code>-Dest</code>).</td></tr>
+        <tr><td><code>python -m app.services.admin_cli ...</code></td><td>Creates the first administrator, or verifies pending privileged users (production).</td></tr>
+        <tr><td><code>http://localhost:3000</code> &middot; <code>http://localhost:8000/docs</code></td><td>The web app &middot; the interactive, auto-generated API reference.</td></tr>
+        <tr><td><code>GET /api/v1/system/capabilities</code></td><td>Honest live status of every engine and integration (no secrets, no login needed).</td></tr>
+        <tr><td><code>https://github.com/Mehaboobsania/LifeKey</code></td><td>Source repository, issue tracker and commit history.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b class="tag">A final word</b>
+    <p style="margin-bottom:0">LIFEKEY is a genuinely working, thoughtfully constrained demonstration of patient-owned medical memory. It reads real documents, runs real offline AI, enforces real consent rules and logs real access &mdash; and stops where honesty requires: synthetic data, no certified medical claims, no live ABDM connection, and no substitute for a clinician or a human interpreter.</p>
+  </div>
+
+  <p class="tiny" style="text-align:center; margin:2.4mm 0 0; line-height:1.55">
+    <b style="color:#241b5e">LIFEKEY &mdash; The Complete Project Guide in Plain Language</b> &nbsp;&middot;&nbsp; Release 1297b5a &nbsp;&middot;&nbsp; December 2026<br>
+    Synthetic demo data only &middot; Not medical advice and not a certified medical device &middot; Rebuild: <code>python docs/project-guide/build_guide.py</code>
+  </p>
+</section>
+
+</body>
+</html>

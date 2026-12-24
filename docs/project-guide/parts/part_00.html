@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFEKEY — The Complete Project Guide in Plain Language</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 18mm 13mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #1f2937; font-size: 9.25pt; line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  p { margin: 0 0 2.1mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-left: 5mm; }
+  li { margin-bottom: .8mm; }
+  strong, b { color: #111827; }
+  h1, h2, h3, h4 { margin: 0; color: #241b5e; line-height: 1.25; }
+  a { color: #5546b8; text-decoration: none; }
+
+  /* ---------- cover ---------- */
+  .cover {
+    width: 210mm; height: 296.5mm; overflow: hidden; position: relative;
+    background: linear-gradient(155deg, #1b124e 0%, #32227f 48%, #6a55d4 100%);
+    color: #fff; padding: 24mm 20mm 16mm; page-break-after: always;
+    display: flex; flex-direction: column;
+  }
+  .cover::before { content: ""; position: absolute; width: 130mm; height: 130mm; border-radius: 50%;
+    background: rgba(255,255,255,.06); right: -42mm; top: -42mm; }
+  .cover::after { content: ""; position: absolute; width: 95mm; height: 95mm; border-radius: 50%;
+    background: rgba(255,255,255,.05); left: -34mm; bottom: -30mm; }
+  .c-top { display: flex; align-items: center; gap: 4mm; position: relative; z-index: 1; }
+  .c-logo { width: 15mm; height: 15mm; border-radius: 4.4mm; background: rgba(255,255,255,.15);
+    border: 0.3mm solid rgba(255,255,255,.32); display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13pt; letter-spacing: .04em; position: relative; }
+  .c-logo::after { content: "+"; position: absolute; right: -1.4mm; top: -1.8mm; width: 5.6mm; height: 5.6mm;
+    border-radius: 50%; background: #5eead4; color: #134e4a; font-size: 9.5pt; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .c-kicker { font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: #cfc6ff; font-weight: 600; }
+  .c-brand { font-size: 11pt; font-weight: 700; letter-spacing: .08em; margin-top: .8mm; }
+  .c-body { margin-top: 30mm; position: relative; z-index: 1; }
+  .c-edition { display: inline-block; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase;
+    background: rgba(255,255,255,.12); border: 0.25mm solid rgba(255,255,255,.28); padding: 1.4mm 3.2mm; border-radius: 20mm; }
+  .c-title { font-size: 58pt; font-weight: 800; letter-spacing: 3.5pt; line-height: 1; margin: 5mm 0 3mm; color: #fff; }
+  .c-sub { font-size: 15.5pt; font-weight: 300; color: #e9e4ff; line-height: 1.35; max-width: 150mm; }
+  .c-rule { width: 28mm; height: 1.2mm; background: #5eead4; border-radius: 1mm; margin: 7mm 0 5.5mm; }
+  .c-desc { font-size: 10.4pt; line-height: 1.6; color: #d9d3f7; max-width: 152mm; }
+  .c-chips { display: flex; flex-wrap: wrap; gap: 2.2mm; margin-top: 8mm; }
+  .c-chip { font-size: 8pt; color: #f1eeff; background: rgba(255,255,255,.09); border: 0.25mm solid rgba(255,255,255,.2);
+    padding: 1.6mm 3mm; border-radius: 2mm; }
+  .c-chip b { color: #fff; }
+  .c-spacer { flex: 1; }
+  .c-note { position: relative; z-index: 1; border-top: 0.3mm solid rgba(255,255,255,.22); padding-top: 4mm;
+    display: flex; justify-content: space-between; gap: 8mm; align-items: flex-end; }
+  .c-note p { margin: 0; font-size: 8.2pt; color: #cfc8f0; line-height: 1.5; }
+  .c-note .repo { text-align: right; white-space: nowrap; font-size: 8.2pt; color: #e9e4ff; }
+  .c-note .repo b { display: block; color: #fff; font-size: 9pt; letter-spacing: .04em; }
+
+  /* ---------- sections & headings ---------- */
+  .section { margin-top: 6.5mm; }
+  .section.fresh { break-before: page; margin-top: 0; }
+  .sec-head { display: flex; align-items: flex-start; gap: 3.4mm; margin-bottom: 3.4mm;
+    border-bottom: 0.6mm solid #e6e2f7; padding-bottom: 2.4mm; break-inside: avoid; break-after: avoid; }
+  .sec-num { flex: none; width: 12.6mm; height: 12.6mm; border-radius: 3.4mm;
+    background: linear-gradient(140deg, #3a2a8e, #7b6ae0); color: #fff; font-weight: 800; font-size: 12.5pt;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap; letter-spacing: -.2pt; }
+  .sec-head h1 { font-size: 17pt; font-weight: 700; letter-spacing: -.2pt; padding-top: .6mm; }
+  .sec-head .sub { font-size: 8.8pt; color: #64748b; margin-top: .9mm; }
+  h2 { font-size: 11.5pt; font-weight: 700; margin: 4.3mm 0 1.7mm; padding-left: 2.5mm;
+    border-left: 1.2mm solid #7b6ae0; break-after: avoid; }
+  h3 { font-size: 9.9pt; font-weight: 700; margin: 3.2mm 0 1.2mm; color: #372a80; break-after: avoid; }
+  h4 { font-size: 9.3pt; margin: 2.4mm 0 .9mm; break-after: avoid; }
+  .lead { font-size: 10.3pt; color: #374151; margin-bottom: 3mm; line-height: 1.52; }
+  .small { font-size: 8.1pt; color: #64748b; }
+  .tiny { font-size: 7.5pt; color: #6b7280; line-height: 1.45; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- cards, callouts ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; margin: 2.3mm 0 3mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.7mm; margin: 2.3mm 0 3mm; }
+  .grid2 > *, .grid3 > * { break-inside: avoid; }
+  .card { background: #f8f7fd; border: 0.3mm solid #e4dff7; border-radius: 3mm; padding: 2.7mm 3.1mm; break-inside: avoid; }
+  .card.white { background: #fff; }
+  .card h3, .card h4 { margin-top: 0; }
+  .card p:last-child, .card ul:last-child, .card ol:last-child { margin-bottom: 0; }
+  .callout { background: #f1f5ff; border: 0.3mm solid #c7d2fe; border-left: 1.3mm solid #5b46c9;
+    border-radius: 2.2mm; padding: 2.4mm 3mm; margin: 2.3mm 0 3mm; break-inside: avoid; }
+  .callout.warn { background: #fff9ec; border-color: #f5d9a3; border-left-color: #d97706; }
+  .callout.ok { background: #eefbf5; border-color: #a7e3c9; border-left-color: #0f9d6e; }
+  .callout.rose { background: #fff1f2; border-color: #fecdd3; border-left-color: #e11d48; }
+  .callout b.tag { display: block; font-size: 7.7pt; letter-spacing: .09em; text-transform: uppercase;
+    color: #4f3fb5; margin-bottom: .9mm; }
+  .callout.warn b.tag { color: #b45309; }
+  .callout.ok b.tag { color: #047857; }
+  .callout.rose b.tag { color: #be123c; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+  /* ---------- tables ---------- */
+  .tbl-wrap { margin: 1.8mm 0 3.2mm; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 8.2pt; line-height: 1.4; }
+  table.t th { background: #efeafd; color: #2e2367; text-align: left; padding: 1.5mm 1.9mm; font-size: 7.7pt;
+    letter-spacing: .02em; border-bottom: 0.45mm solid #d6cdf5; }
+  table.t td { padding: 1.35mm 1.9mm; border-bottom: 0.25mm solid #e8e5f3; vertical-align: top; }
+  table.t tr:nth-child(even) td { background: #faf9fe; }
+  table.t tr { break-inside: avoid; }
+  table.t thead { display: table-header-group; }
+  table.t td.c, table.t th.c { text-align: center; }
+  table.t td.nw { white-space: nowrap; }
+  table.t.tight td { padding: 1.05mm 1.7mm; }
+  .tbl-wrap.compact table.t { font-size: 7.9pt; }
+  .tbl-wrap.compact table.t td { padding: .8mm 1.6mm; }
+  .tbl-wrap.compact table.t th { padding: 1mm 1.6mm; }
+  .caption { font-size: 7.7pt; color: #6b7280; margin: -1.6mm 0 3.2mm; }
+
+  /* ---------- pills / badges ---------- */
+  .pill { display: inline-block; font-size: 7.2pt; font-weight: 600; padding: .5mm 2mm; border-radius: 10mm;
+    background: #ede9fe; color: #4c3bb5; border: 0.2mm solid #d5cbf5; white-space: nowrap; }
+  .pill.green { background: #dcfce7; color: #166534; border-color: #a7e3c1; }
+  .pill.amber { background: #fef3c7; color: #92400e; border-color: #f3d48b; }
+  .pill.rose { background: #ffe4e6; color: #9f1239; border-color: #fbb6c0; }
+  .pill.slate { background: #f1f5f9; color: #475569; border-color: #d7dee7; }
+
+  /* ---------- steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.2mm; margin: 2.2mm 0 3mm; }
+  .steps.three { grid-template-columns: repeat(3, 1fr); }
+  .steps.two { grid-template-columns: repeat(2, 1fr); }
+  .step { background: #fff; border: 0.3mm solid #ddd6f5; border-top: 1mm solid #7b6ae0; border-radius: 2.4mm;
+    padding: 2mm 2.2mm; font-size: 7.95pt; line-height: 1.4; break-inside: avoid; }
+  .step b { display: block; font-size: 8.4pt; color: #2e2367; margin-bottom: .6mm; }
+  .step .n { display: inline-flex; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: #6d5bd0; color: #fff;
+    font-size: 7.2pt; font-weight: 700; align-items: center; justify-content: center; margin-bottom: 1mm; }
+
+  /* ---------- architecture diagram ---------- */
+  .arch { border: 0.3mm solid #e0daf5; background: #fbfaff; border-radius: 3.4mm; padding: 3.6mm; margin: 2.6mm 0 2mm; break-inside: avoid; }
+  .arch-label { font-size: 7.2pt; letter-spacing: .1em; text-transform: uppercase; color: #7b6ae0; font-weight: 700; margin-bottom: 1mm; }
+  .arch-box { border-radius: 2.4mm; padding: 2.4mm 3mm; font-size: 8.1pt; line-height: 1.4; }
+  .arch-box b { display: block; font-size: 8.8pt; margin-bottom: .4mm; }
+  .arch-box.client { background: linear-gradient(135deg, #32227f, #6a55d4); color: #ede9ff; }
+  .arch-box.client b { color: #fff; }
+  .arch-box.api { background: #ede9fe; border: 0.3mm solid #c9bdf3; color: #2f245f; margin-top: 0; }
+  .arch-box.api b { color: #241b5e; }
+  .arch-box.svc { background: #fff; border: 0.3mm solid #dcd5f5; color: #374151; }
+  .arch-box.svc b { color: #32227f; }
+  .arch-box.data { background: #ecfdf5; border: 0.3mm solid #a7e3c9; color: #14532d; }
+  .arch-box.data b { color: #065f46; }
+  .arch-box.opt { background: #fffaf0; border: 0.3mm dashed #ecc987; color: #78350f; }
+  .arch-box.opt b { color: #92400e; }
+  .arch-arrow { text-align: center; font-size: 7.6pt; color: #7b6ae0; font-weight: 600; margin: 1.4mm 0; letter-spacing: .03em; }
+  .arch-cols { display: grid; gap: 2.4mm; margin-top: 2.4mm; }
+  .arch-cols.c3 { grid-template-columns: repeat(3, 1fr); }
+  .arch-cols.c4 { grid-template-columns: 1.25fr 1fr 1fr 1fr; }
+
+  /* ---------- TOC ---------- */
+  .toc-head { margin-bottom: 6mm; }
+  .toc-head .k { font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #6d5bd0; font-weight: 700; }
+  .toc-head h1 { font-size: 25pt; margin: 1.6mm 0 1.6mm; letter-spacing: -.3pt; }
+  .toc-head p { color: #4b5563; font-size: 9.8pt; max-width: 150mm; }
+  .toc { columns: 2; column-gap: 8mm; margin-top: 2mm; }
+  .toc-item { display: flex; gap: 2.6mm; break-inside: avoid; margin-bottom: 3.1mm; }
+  .toc-item .num { flex: none; width: 7.4mm; height: 7.4mm; border-radius: 2.2mm; background: #efeafd; color: #4c3bb5;
+    font-weight: 700; font-size: 8.4pt; display: flex; align-items: center; justify-content: center; }
+  .toc-item b { display: block; font-size: 9.3pt; color: #241b5e; }
+  .toc-item span { display: block; font-size: 7.9pt; color: #6b7280; line-height: 1.4; }
+  .toc-note { margin-top: 7mm; }
+
+  /* ---------- misc ---------- */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4mm; margin: 3mm 0 3.6mm; }
+  .kpi { background: #f6f4fe; border: 0.3mm solid #e0daf5; border-radius: 2.6mm; padding: 2.6mm 2mm; text-align: center; break-inside: avoid; }
+  .kpi b { display: block; font-size: 17pt; color: #3a2a8e; line-height: 1.1; }
+  .kpi span { display: block; font-size: 7.4pt; color: #5b6472; margin-top: .8mm; line-height: 1.3; }
+  .quote { border-left: 1.3mm solid #5eead4; background: #f0fdfa; padding: 2.8mm 3.6mm; border-radius: 0 2.4mm 2.4mm 0;
+    margin: 2.6mm 0 3.4mm; font-size: 9.6pt; color: #134e4a; break-inside: avoid; }
+  .twocol { column-count: 2; column-gap: 7mm; }
+  .twocol li { break-inside: avoid; }
+  dl.gloss { margin: 0; }
+  dl.gloss dt { font-weight: 700; color: #2e2367; margin-top: 2.2mm; font-size: 9.2pt; break-after: avoid; }
+  dl.gloss dd { margin: .3mm 0 0 0; padding-left: 0; color: #374151; font-size: 8.9pt; }
+  .gloss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+  .gloss-grid > div { break-inside: avoid; margin-bottom: 2.2mm; }
+  .gloss-grid b { display: block; color: #2e2367; font-size: 9.2pt; }
+  .gloss-grid span { font-size: 8.8pt; color: #374151; }
+  .end-mark { margin-top: 4mm; padding-top: 2.6mm; border-top: 0.4mm solid #e6e2f7; text-align: center; color: #6b7280; font-size: 8pt; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div class="c-top">
+    <div class="c-logo">LK</div>
+    <div>
+      <div class="c-kicker">Project Guide &middot; Plain-Language Edition</div>
+      <div class="c-brand">LIFEKEY</div>
+    </div>
+  </div>
+  <div class="c-body">
+    <span class="c-edition">Complete Handbook &middot; December 2026</span>
+    <div class="c-title">LIFEKEY</div>
+    <div class="c-sub">Your patient-owned, AI-powered lifelong medical memory.</div>
+    <div class="c-rule"></div>
+    <div class="c-desc">
+      Everything the project is and how it works, explained in everyday language: the people who use it,
+      the journey of a medical record, the architecture, every component, the AI models, the data it runs on,
+      how that data was prepared, the security model, and where the honest limits are.
+    </div>
+    <div class="c-chips">
+      <div class="c-chip"><b>16</b> sections</div>
+      <div class="c-chip"><b>39</b> screens</div>
+      <div class="c-chip"><b>21</b> API modules</div>
+      <div class="c-chip"><b>42</b> database tables</div>
+      <div class="c-chip"><b>101</b> automated tests</div>
+      <div class="c-chip"><b>0</b> trained-in-house AI models</div>
+    </div>
+  </div>
+  <div class="c-spacer"></div>
+  <div class="c-note">
+    <p>Educational demonstration built with synthetic data only. LIFEKEY is not medical advice, not a medical device, and not certified under HIPAA, GDPR, DPDP or ABDM. It does not connect to real ABDM/ABHA today.</p>
+    <div class="repo"><b>github.com/Mehaboobsania/LifeKey</b>Release 1297b5a &middot; full-stack working demo</div>
+  </div>
+</div>
+
+<!-- ============ CONTENTS ============ -->
+<div class="toc-head">
+  <div class="k">Start here</div>
+  <h1>What is inside this guide</h1>
+  <p>Written for anyone who wants to understand the whole project without a technical background. Every technical word is explained the first time it appears, and again in the glossary at the end. All facts match the code at release <b>1297b5a</b>.</p>
+</div>
+
+<div class="toc">
+  <div class="toc-item"><div class="num">1</div><div><b>LIFEKEY in one page</b><span>The problem, the big idea, what it is and what it is not.</span></div></div>
+  <div class="toc-item"><div class="num">2</div><div><b>Who uses it and what they can do</b><span>Six user roles and their main jobs, in a simple table.</span></div></div>
+  <div class="toc-item"><div class="num">3</div><div><b>The journey of one medical record</b><span>From a photo of a prescription to a safe, shareable memory.</span></div></div>
+  <div class="toc-item"><div class="num">4</div><div><b>How the system is put together</b><span>The architecture and the job of each layer, with a diagram.</span></div></div>
+  <div class="toc-item"><div class="num">5</div><div><b>Map of the project folders</b><span>Where every kind of file lives and why.</span></div></div>
+  <div class="toc-item"><div class="num">6</div><div><b>The AI models and engines</b><span>Every model, what it does, how big it is, where it runs and what it does not do.</span></div></div>
+  <div class="toc-item"><div class="num">7</div><div><b>The data: demo dataset and runtime data</b><span>What data is in the demo, how it was generated, and what the app stores when you use it.</span></div></div>
+  <div class="toc-item"><div class="num">8</div><div><b>Training: the honest answer</b><span>Why LIFEKEY trains nothing, how the system still gets to know a patient, and what real training would require.</span></div></div>
+  <div class="toc-item"><div class="num">9</div><div><b>Every component in detail</b><span>Backend modules, API groups, frontend building blocks, and all 42 database tables.</span></div></div>
+  <div class="toc-item"><div class="num">10</div><div><b>Features explained simply</b><span>Each feature, why it exists, how it works, and what the user sees.</span></div></div>
+  <div class="toc-item"><div class="num">11</div><div><b>Security, privacy and safety</b><span>What is protected today and what still needs hardening.</span></div></div>
+  <div class="toc-item"><div class="num">12</div><div><b>Running and publishing the app</b><span>Local startup, Docker, production overlay, environment settings.</span></div></div>
+  <div class="toc-item"><div class="num">13</div><div><b>How quality is checked</b><span>101 automated tests, frontend checks and live browser checks.</span></div></div>
+  <div class="toc-item"><div class="num">14</div><div><b>Honest limits and roadmap</b><span>What is real, what is demo, what is missing, and what comes next.</span></div></div>
+  <div class="toc-item"><div class="num">15</div><div><b>Plain-language glossary</b><span>Every technical term used in this guide, in one sentence each.</span></div></div>
+  <div class="toc-item"><div class="num">16</div><div><b>Quick reference sheet</b><span>Demo logins, emergency demo details, commands and links.</span></div></div>
+</div>
+
+<div class="callout toc-note">
+  <b class="tag">How to read this guide</b>
+  <p><b>Short on time?</b> Read sections 1, 2 and 3 to understand what LIFEKEY does. Read section 6 if you only care about the AI models, and section 8 if you care about training data. Sections 9 to 12 are the reference material you can dip into.</p>
+  <p class="small" style="margin-top:1.4mm">Demo data in this project is synthetic (invented for demonstration). Nothing in this guide describes real patients, real hospitals or a certified medical product.</p>
+</div>

@@ -1,0 +1,130 @@
+<!-- ============ 10 continued ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">10</div>
+    <div>
+      <h1>Features explained simply <span style="font-size:11pt; color:#7b6ae0">(continued)</span></h1>
+      <div class="sub">Part two: sharing and people, emergency access, exports, administration and integrations.</div>
+    </div>
+  </div>
+
+  <h2>10.8 Consent, sharing links, family and caregivers</h2>
+  <p>The patient is the gatekeeper. Nothing is shared automatically except an emergency responder's time-limited emergency profile. For everyone else the patient creates a <b>consent</b>: it names the person, the <b>purpose</b> ("Clinical care", "Family support", "Caregiving"), the <b>topics</b> allowed (for example timeline, medications, appointments, allergies, or a wildcard for full clinical access), optionally specific records, and optionally an end date. A consent can be revoked at any moment, and every check is repeated on the server for each request. The demo patient grants her doctor full clinical scope, her brother a family slice (timeline, medicines, appointments, allergies) and her caregiver only medicines and appointments.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3>Expiring sharing links</h3>
+      <p>For a one-off share (for example with a new specialist), the patient can create a link with a scope, an optional expiry and a maximum number of uses. Anyone holding the link can open a read-only view at <code>/shared/&lt;token&gt;</code> without an account; every use is counted and logged, and the link can be revoked early.</p>
+    </div>
+    <div class="card">
+      <h3>Family &amp; caregiver journeys</h3>
+      <p>The patient sends an invitation to an email address. The relative or caregiver accepts from their own portal, which then shows <b>only linked patients</b> and only the shared slice. The relationship can be revoked from either side. Family access is never unrestricted.</p>
+    </div>
+    <div class="card">
+      <h3>Receipts and alerts</h3>
+      <p>Grants, revocations and accesses produce in-app notifications and appear in the patient's access history and audit trail. Access receipts can also be listed through the memory endpoints, so the patient can see who looked at what and when.</p>
+    </div>
+  </div>
+
+  <h2>10.9 The doctor portal</h2>
+  <p>A doctor account carries a professional profile: licence number, specialisation, hospital, department and a verified flag. In production-style registration a new doctor is inactive until an administrator verifies them. Once active, the doctor sees a list containing <b>only patients with an active consent</b>. Opening a patient shows the consented slice: allergies first, current medicines, the timeline, documents and a generated context brief. The doctor can add clinical notes, write prescriptions, and use <b>Quick Share</b> to send a consultation summary or prescription into the patient's memory, where it is clearly labelled with its source and verification status &mdash; and remains subject to the patient's consent. Removing the consent closes the door immediately; expired consents close it automatically.</p>
+
+  <h2>10.10 Emergency access &mdash; safe when the patient cannot speak</h2>
+  <p>Emergency access is the one situation where waiting for a patient's permission could cost a life. LIFEKEY solves this with a separate, public <b>emergency gate</b> at <code>/emergency</code> that shows <b>no patient data at all</b> until three things line up: the responder is entitled to ask, a reason is written down, and the request is logged. The result is a minimal, restricted profile available for <b>15 minutes</b>, after which it closes by itself. The patient is notified and can revoke it at any time.</p>
+
+  <h3>Three ways to prove entitlement</h3>
+  <div class="steps three">
+    <div class="step"><span class="n">1</span><b>No account: QR or patient code + PIN</b>The responder opens the no-account tab. They paste the QR link/token from the patient's phone or card, <i>or</i> type the printed patient code. Then they enter the patient's personal emergency PIN, their own name, optional organisation, a reason, and tick an attestation. The PIN is never printed on the QR or the card.</div>
+    <div class="step"><span class="n">2</span><b>Signed-in professional account</b>A responder, doctor or administrator signs in on the same page. They paste the QR token or patient code, write a reason, and request access. The session records that access was proved by account. Patient, family and caregiver accounts are refused and shown no data.</div>
+    <div class="step"><span class="n">3</span><b>QR or code unavailable: find the patient</b>A signed-in professional can look up a patient by registered phone number (at least 10 digits), by patient code, or by full name plus date of birth. A name alone is refused. The lookup returns identity confirmation only &mdash; name, patient code, date of birth, and whether an emergency PIN is enabled. <b>No medical data.</b> Every matched lookup is audited and shown in the patient's history; access still needs the normal reasoned request.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The safety rules around the PIN</h3>
+      <ul>
+        <li>Set by the patient on the Emergency settings page; stored only as a bcrypt hash; never displayed, printed, logged or put in a QR code.</li>
+        <li>Trivial PINs are rejected when chosen. Five wrong attempts lock PIN access to that patient for 15 minutes.</li>
+        <li>Wrong attempts and lockouts are audited as security events.</li>
+        <li>QR token or patient code alone grants nothing; the PIN is the second key when there is no professional account.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What the responder sees</h3>
+      <p style="margin-bottom:1.4mm">Only the minimum needed to treat safely:</p>
+      <ul>
+        <li>Name, patient code, date of birth.</li>
+        <li>Blood group (if the patient marked it verified), important warnings, allergies (with reaction and severity).</li>
+        <li>Current or recent medicines, active conditions, emergency contacts.</li>
+        <li>A note when relevant information is unresolved or unverified.</li>
+      </ul>
+      <p style="margin-bottom:0"><b>Never:</b> full documents, OCR text, raw files, stored paths, audit history, other patients, or anything unrelated to the emergency.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card white">
+      <h3>The printable Emergency Card (works offline)</h3>
+      <p>The patient downloads a PDF card from the Emergency settings page (also served at <code>/emergency/card</code>) containing the restricted emergency information and the patient code. It can be printed, folded into a wallet or kept in a bag. A responder who has no app and no internet reads the card directly and enters the patient code plus PIN when a phone is available. The PIN is not printed on the card.</p>
+    </div>
+    <div class="card white">
+      <h3>The honest edge case</h3>
+      <p style="margin-bottom:0">If there is no QR, no card, no patient code, no PIN and no LIFEKEY professional account, <b>LIFEKEY cannot safely identify the patient</b>. The page says exactly that and advises contacting local emergency services. LIFEKEY does not guess who someone is, and it does not connect to ambulance or hospital dispatch systems.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>The life of an emergency session</h3>
+      <ol style="margin-bottom:0">
+        <li>Request is validated: token or code resolves to a patient; a reason and (for PIN access) an attestation are required.</li>
+        <li>A session is created for 15 minutes (configurable) with the access method recorded as <i>account</i> or <i>emergency_pin</i>.</li>
+        <li>The patient receives a notification; the session appears in Emergency settings and the access history.</li>
+        <li>Every read of the profile is re-checked for an active, unexpired, unrevoked session and audited.</li>
+        <li>When the time is up, or the patient presses <b>Revoke</b>, access stops immediately. After the event the patient can record a post-event review note; nothing is deleted.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Honest limits of emergency access</h3>
+      <ul style="margin-bottom:0">
+        <li>The profile is only as accurate as the records the patient uploaded and reviewed.</li>
+        <li>A shared PIN can be misused; lockout and patient notification reduce but do not remove that risk.</li>
+        <li>The printable card is not revocable once printed; the patient controls what it shows when generating it.</li>
+        <li>No integration with real emergency dispatch, ambulance services, NFC or wallet passes. Not a medical device.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>10.11 Briefs, completeness and lab history</h2>
+  <div class="grid3">
+    <div class="card"><h3>Context briefs</h3><p>A short pre-visit summary the patient can generate, choose which records to include, and share with a doctor. Available as a screen view and as a downloadable PDF. Useful for bringing a specialist up to speed in one page.</p></div>
+    <div class="card"><h3>Completeness index</h3><p>Shows how <b>well documented</b> the medical memory is &mdash; which areas have evidence and which are thin or missing. It is explicitly a documentation score, not a score of the person's health.</p></div>
+    <div class="card"><h3>Lab history</h3><p>Takes one test (for example HbA1c) and lays out every result in date order with values, units and reference ranges, making change over time easy to see. It does not interpret or diagnose.</p></div>
+  </div>
+
+  <h2>10.12 Notifications, audit and access receipts</h2>
+  <p>Every sensitive action leaves an <b>audit event</b>: who acted, in which role, what they did, which patient and resource were involved, whether it succeeded, and optional context. Audit events are written append-only. The patient's <b>Access history</b> shows who has seen or done what. <b>Notifications</b> alert the patient to new grants, revocations, accesses, emergency sessions and shares. When SMTP is configured these can also be emailed; otherwise they stay in the app and emails appear as files in the local outbox.</p>
+
+  <h2>10.13 Export and deletion requests</h2>
+  <p>Patient data belongs to the patient. The Export screen offers a full <b>JSON</b> copy, a <b>CSV</b> of clinical records, an <b>FHIR R4-style bundle</b> for interoperability, and a human-readable <b>PDF summary</b>. A patient who wants their data removed can submit a <b>deletion request</b>, which is logged and surfaced to administrators as a security event. Be clear about the limit: this build records and tracks the request; it does not run a fully automated data erase, and no formal retention policy has been certified.</p>
+
+  <h2>10.14 Administration</h2>
+  <p>Administrators manage the platform, not the medicine. They can list users, activate or deactivate accounts, and verify doctors and emergency professionals who registered and are waiting. They see system health, recent security events (failed logins, denied emergency access, revocations, deletion requests) and non-secret configuration. They cannot automatically read any patient's medical record. The first administrator is created securely from the server command line; public administrator registration is blocked.</p>
+
+  <h2>10.15 Integrations &mdash; honest adapters, clearly labelled demos</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:20%">Integration</th><th style="width:15%">Today's state</th><th>What it actually does</th></tr></thead>
+      <tbody>
+        <tr><td><b>ABDM / ABHA</b><br><span class="small">India's national digital health framework</span></td><td><span class="pill amber">Demo</span> sandbox mock</td><td>Lets the patient try the <i>shape</i> of the ABDM flow: discover a link, record a consent artefact, fetch a demo record into the patient's documents. Every item is labelled synthetic. A separate adapter seam exists for a future real connection, which would need NHA registration, credentials, callbacks, consent artefacts and FHIR encryption. No real ABDM data is fetched.</td></tr>
+        <tr><td><b>Diagnostic lab</b></td><td><span class="pill amber">Demo</span> provider</td><td>Returns synthetic lab results for a fictional patient profile and imports them as documents with provenance. A custom provider seam is defined for a real lab later.</td></tr>
+        <tr><td><b>Email import</b></td><td><span class="pill amber">Demo</span> local import</td><td>Imports a local sample email with an attached report. The real mailbox (IMAP) connection is an adapter seam only.</td></tr>
+        <tr><td><b>Hospital portal import</b></td><td><span class="pill amber">Demo</span> file import</td><td>Accepts a portal-exported report file into the normal document pipeline, clearly marked as portal source, subject to the same review and provenance rules.</td></tr>
+        <tr><td><b>Outbound email</b></td><td><span class="pill green">Real</span> when SMTP set, else outbox</td><td>Password reset and notification emails are sent through a real SMTP server if configured; otherwise written as files to <code>storage/outbox</code> so the flow can be tested without a mail account.</td></tr>
+        <tr><td><b>FHIR export</b></td><td><span class="pill green">Real</span> export builder</td><td>Produces FHIR R4-style resources and a bundle from the patient's recorded data. It is an export format, not a connection to a live FHIR server.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>10.16 Capability report and Settings</h2>
+  <p>The Settings screen shows the live state of the system, powered by the same data as the public capability endpoint. Each subsystem &mdash; database, storage, AI answers, OCR, speech recognition, translation, text-to-speech, email, ABDM, lab &mdash; reports one of four honest states: <b>real_local</b> (genuinely works offline), <b>configured</b> (an external provider has credentials), <b>demo</b> (clearly labelled simulation) or <b>unavailable</b> (with a suggestion such as "pip install -r backend/requirements-local-ai.txt"). It also shows whether files are encrypted at rest and the dimension of the local text embedding. No secret key is ever included.</p>
+</section>

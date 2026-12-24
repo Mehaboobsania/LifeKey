@@ -1,0 +1,76 @@
+<!-- ============ 9 continued ============ -->
+<section class="section">
+  <div class="sec-head">
+    <div class="sec-num">9</div>
+    <div>
+      <h1>Every component in detail <span style="font-size:11pt; color:#7b6ae0">(continued)</span></h1>
+      <div class="sub">The browser application and the database.</div>
+    </div>
+  </div>
+
+  <h2>9.5 The frontend &mdash; browser building blocks</h2>
+  <p>Files in <code>frontend/lib/</code> and <code>frontend/components/</code>.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:24%">Building block</th><th>What it does and why it matters</th></tr></thead>
+      <tbody>
+        <tr><td><code>lib/api.ts</code></td><td>The single doorway to the server: around one hundred typed request functions covering every feature, one consistent error type that extracts the server's friendly message, token storage for the signed-in session, and a helper for authenticated file downloads such as PDFs and exports.</td></tr>
+        <tr><td><code>lib/auth.tsx</code></td><td>React context that remembers the logged-in user across pages: login, register, logout, refresh via "who am I", and the rule for which home page belongs to which role.</td></tr>
+        <tr><td><code>components/RequireAuth.tsx</code></td><td>A page wrapper that checks for a login and the expected role. If not logged in, it sends the visitor to the login page with a return address. If logged in with the wrong role, it sends them to their own home page &mdash; never to someone else's medical data.</td></tr>
+        <tr><td><code>components/AppShell.tsx</code></td><td>The common frame around every signed-in page: header with brand, role-specific navigation, language switcher for eight languages, accessibility menu, and sign-out. Collapses gracefully on small screens.</td></tr>
+        <tr><td><code>components/ui.tsx</code></td><td>Accessible reusable pieces so every page looks and behaves the same: Button, Card, Badge, Field, Spinner, EmptyState, Disclaimer, PageHeader, input styles and verification-status colour tones.</td></tr>
+        <tr><td><code>lib/i18n.tsx</code></td><td>Interface translations for English, Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam and Bengali, with a switcher and right-to-left support for Urdu.</td></tr>
+        <tr><td><code>lib/a11y.tsx</code></td><td>Accessibility preferences remembered between visits: larger text, high contrast, reduced motion, read-aloud and a plain-language style.</td></tr>
+        <tr><td><code>lib/format.ts</code>, <code>lib/usePatient.ts</code></td><td>Small date and text formatting helpers, and a shared hook that loads the signed-in patient's profile for pages that need it.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>All 39 screens</h2>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:15%">Area</th><th style="width:10%" class="c">Screens</th><th>What each screen is for</th></tr></thead>
+      <tbody>
+        <tr><td><b>Public</b></td><td class="c">9</td><td><b>/</b> landing page with honest disclaimer &middot; <b>/login</b> with one-click demo account fill &middot; <b>/register</b> &middot; <b>/forgot-password</b> and <b>/reset-password</b> &middot; <b>/legal</b>, <b>/legal/privacy</b>, <b>/legal/terms</b> &middot; <b>/emergency</b> the public emergency gate and responder portal (two tabs: no account, or emergency professional sign-in).</td></tr>
+        <tr><td><b>Patient</b><br><span class="small">under /app</span></td><td class="c">19</td><td><b>Dashboard</b> overview and shortcuts &middot; <b>Profile</b> &middot; <b>Identity &amp; QR</b> (QR image, patient code, copy buttons, PNG download) &middot; <b>Timeline</b> &middot; <b>Memory</b> (changes, diff, life map, memory steward, safety summary, reminders, appointment prep, locations) &middot; <b>Documents</b> &middot; <b>Smart Scan upload</b> &middot; <b>Ask AI chat</b> &middot; <b>Consultation</b> &middot; <b>Emergency settings</b> (PIN, QR, card PDF, sessions, post-event review) &middot; <b>Sharing</b> &middot; <b>Family</b> &middot; <b>Conflicts</b> &middot; <b>Completeness</b> &middot; <b>Briefs</b> &middot; <b>Notifications</b> &middot; <b>Audit</b> &middot; <b>Export &amp; deletion request</b> &middot; <b>Settings</b> (language, accessibility, live capability status).</td></tr>
+        <tr><td><b>Doctor</b><br><span class="small">under /doctor</span></td><td class="c">6</td><td><b>Home</b> &middot; <b>Patients</b> (only active consents) &middot; <b>Patient detail</b> (allergies, medicines, timeline, documents, brief) &middot; <b>Notes</b> (add clinical notes) &middot; <b>Prescriptions</b> &middot; <b>Quick Share</b> (send a consultation summary or prescription into the patient's memory).</td></tr>
+        <tr><td><b>Family</b></td><td class="c">1</td><td><b>/family</b> &mdash; linked patients only, with the shared slice: timeline, medicines, appointments and allergies as granted.</td></tr>
+        <tr><td><b>Caregiver</b></td><td class="c">1</td><td><b>/caregiver</b> &mdash; assigned patients only, focused on medicines and appointments.</td></tr>
+        <tr><td><b>Administrator</b><br><span class="small">under /admin</span></td><td class="c">3</td><td><b>Overview</b> (system health, non-secret configuration, integration status) &middot; <b>Users</b> (list, activate, deactivate, verify pending doctors and emergency professionals) &middot; <b>Security</b> (security events such as failed logins, denied emergency access, revocations, deletion requests).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <b class="tag">An honest note about interface polish</b>
+    <p style="margin-bottom:0">The main journeys &mdash; upload, documents, consultation, emergency and the AI chat &mdash; are written in plain language, with raw technical data hidden under a collapsible "Technical details (for developers)" panel. A few secondary pages (some parts of conflicts, briefs, memory, completeness, sharing links, admin and settings, and the doctor's patient brief) still display raw field names or JSON directly. They work correctly; their presentation is simply less polished.</p>
+  </div>
+
+  <h2>9.6 The database &mdash; all 42 tables</h2>
+  <p>The relational database is the memory of record. Every table belongs to one of six families. Relationship tables use identifiers to link back to the patient, the user or the source document.</p>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:19%">Family</th><th>Tables and what they hold</th></tr></thead>
+      <tbody>
+        <tr><td><b>Accounts &amp; identity</b><br><span class="small">8 tables</span></td><td><b>Role</b> (the six role names) &middot; <b>User</b> (email, hashed password, name, role, active flag, language, timezone, terms acceptance) &middot; <b>RefreshToken</b> (hashed token, expiry, revocation, rotation chain) &middot; <b>PasswordResetToken</b> (hashed single-use reset token) &middot; <b>PatientProfile</b> (patient code, name, date of birth, gender, blood group and whether verified, contacts, preferences, emergency contact, emergency PIN hash and lockout counters) &middot; <b>DoctorProfile</b> (licence, specialisation, hospital, department, verified flag) &middot; <b>MedicalIdentity</b> (identity code, synthetic marker in demo) &middot; <b>QRIdentity</b> (QR token, status, expiry, revocation, regeneration lineage).</td></tr>
+        <tr><td><b>Consent, sharing &amp; relationships</b><br><span class="small">6 tables</span></td><td><b>ConsentRecord</b> (patient, grantee, scope, record limits, purpose, status, dates) &middot; <b>Permission</b> (per-resource permissions attached to a consent) &middot; <b>AccessToken</b> (expiring sharing link with scope, maximum uses, use count) &middot; <b>FamilyRelationship</b> and <b>CaregiverRelationship</b> (invite, accept, revoke lifecycle) &middot; <b>EmergencyAccessSession</b> (patient, optional QR identity, optional professional user, responder name, reason, scope, status, how access was proved, expiry and revocation times, notification flag).</td></tr>
+        <tr><td><b>Documents &amp; evidence</b><br><span class="small">3 tables</span></td><td><b>MedicalDocument</b> (title, type, original filename and stored path, MIME type, size, SHA-256, source label, document date, OCR status/engine/text/confidence, classification, processing and verification status, duplicate flags) &middot; <b>ExtractedFact</b> (fact type, field name, value, raw wording, confidence, evidence location and page, original text, verification status, reviewer and correction) &middot; <b>Provenance</b> (source type and name, document, dates, who supplied it, verification, confidence, evidence, linked events).</td></tr>
+        <tr><td><b>Clinical memory</b><br><span class="small">11 tables</span></td><td><b>MedicalEvent</b> (timeline entries: type, title, description, dates, provider, hospital, verification, source) &middot; <b>MedicalCondition</b> &middot; <b>Allergy</b> (allergen, reaction, severity) &middot; <b>Medication</b> (name, dose, frequency, route, start and end dates, status) &middot; <b>Prescription</b> &middot; <b>LaboratoryTest</b> &middot; <b>LaboratoryResult</b> (value, numeric value, unit, reference range, abnormal flag, date) &middot; <b>MedicalEpisode</b> &middot; <b>Appointment</b> &middot; <b>KnowledgeGraphEdge</b> (typed link between two records with evidence, confidence, AI-inferred flag and verification) &middot; <b>Location</b> (hospital, clinic, lab with address, city and optional coordinates).</td></tr>
+        <tr><td><b>Consultation &amp; AI</b><br><span class="small">7 tables</span></td><td><b>Consultation</b> (participants, languages, consent gate, status, times) &middot; <b>ConsultationTranscript</b> (one turn: speaker, original language, original text) &middot; <b>Translation</b> (target language, translated text, provider, confidence, uncertain flag) &middot; <b>ConsultationSummary</b> (structured data, plain summary, plain English summary, language, draft/confirmed status, generator, review and confirmation details) &middot; <b>AIConversation</b> &middot; <b>AIMessage</b> (role, content, citations, correction feedback) &middot; <b>ContextBrief</b> (selected records, status, sharing details).</td></tr>
+        <tr><td><b>Integrity, audit &amp; operations</b><br><span class="small">7 tables</span></td><td><b>Conflict</b> (type, severity, status, both source snapshots and identifiers, confidence, detector) &middot; <b>ConflictResolution</b> (resolution type and note, chosen value, preserved original, resolver) &middot; <b>Notification</b> &middot; <b>AuditEvent</b> (actor, role, action, resource, patient, IP, browser, success, metadata) &middot; <b>IntegrationConfig</b> (non-secret provider settings) &middot; <b>ABDMConsent</b> (sandbox consent artefact) &middot; <b>CareTask</b> (care tasks and reminders).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Eight versioned migrations</h3>
+      <p>Database changes are applied in order by Alembic, so an existing installation can be upgraded without losing data:</p>
+      <p style="margin-bottom:0"><span class="pill">1 initial_schema</span> <span class="pill">2 refresh_tokens</span> <span class="pill">3 locations</span> <span class="pill">4 care_tasks</span> <span class="pill">5 password_reset</span> <span class="pill">6 terms</span> <span class="pill">7 summary_plain_language</span> <span class="pill" style="background:#dcfce7;color:#166534;border-color:#a7e3c1">8 emergency_pin (head)</span></p>
+    </div>
+    <div class="card">
+      <h3>Why one database, not a separate graph database</h3>
+      <p style="margin-bottom:0">The "knowledge graph" is stored as a table of typed edges inside the same relational database. For a patient's personal medical history this keeps everything consistent, transactional and easy to export, without adding another system to operate. Timestamps on facts and events preserve when each piece of information was true and when it was recorded.</p>
+    </div>
+  </div>
+</section>
