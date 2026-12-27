@@ -20,7 +20,9 @@ def notify(db: Session, user_id: str, *, type: str, title: str, body: str = "", 
             if user and user.email:
                 text = body or title
                 if link:
-                    text += f"\n\nOpen: {settings.FRONTEND_URL.rstrip('/')}{link}"
+                    from app.core.urls import effective_frontend_url
+
+                    text += f"\n\nOpen: {effective_frontend_url().rstrip('/')}{link}"
                 send_email(user.email, f"LIFEKEY: {title}", text)
         except Exception:
             # Notifications must never break the request path.

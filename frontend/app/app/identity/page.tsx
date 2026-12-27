@@ -4,8 +4,16 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
-import { Button, Card, PageHeader, Spinner } from "@/components/ui";
+import { Button, Card, PageHeader, Spinner, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
+import {
+  effectiveQrBase,
+  emergencyQrUrl,
+  getQrBaseOverride,
+  isLoopbackBaseUrl,
+  normalizeBaseUrl,
+  saveQrBaseOverride,
+} from "@/lib/qr";
 
 export default function IdentityPage() { return <RequireAuth roles={["patient"]}><AppShell><Identity /></AppShell></RequireAuth>; }
 
@@ -14,25 +22,45 @@ function Identity() {
   const [qrImg, setQrImg] = useState("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [baseOverride, setBaseOverride] = useState("");
+  const [baseInput, setBaseInput] = useState("");
+  const [baseMsg, setBaseMsg] = useState("");
+  const [baseErr, setBaseErr] = useState("");
 
   useEffect(() => {
     let alive = true;
+    const winOrigin = window.location.origin;
+    const saved = getQrBaseOverride();
+    setOrigin(winOrigin);
+    setBaseOverride(saved);
     (async () => {
       try {
         const data = await api.myIdentity();
         if (!alive) return;
         setId(data);
-        if (data?.emergency_qr?.access_url) {
-          const url = window.location.origin + data.emergency_qr.access_url;
-          const img = await QRCode.toDataURL(url, { width: 280, margin: 2 });
-          if (alive) setQrImg(img);
-        }
+        const auto = data?.emergency_qr ? effectiveQrBase(data.emergency_qr, winOrigin, "") : "";
+        setBaseInput(saved || auto);
       } catch (ex: any) {
         if (alive) setErr(ex.message || "Could not load your identity.");
       }
     })();
     return () => { alive = false; };
   }, []);
+
+  const qr = id?.emergency_qr;
+  const fullUrl = qr && origin ? emergencyQrUrl(qr, origin, baseOverride) : "";
+  const localOnly = Boolean(fullUrl) && isLoopbackBaseUrl(fullUrl);
+
+  useEffect(() => {
+    if (!qr || !origin) { setQrImg(""); return; }
+    let alive = true;
+    const url = emergencyQrUrl(qr, origin, baseOverride);
+    QRCode.toDataURL(url, { width: 280, margin: 2 })
+      .then(img => { if (alive) setQrImg(img); })
+      .catch(() => { if (alive) setQrImg(""); });
+    return () => { alive = false; };
+  }, [qr, origin, baseOverride]);
 
   async function copy(text: string, label: string) {
     try {
@@ -41,9 +69,28 @@ function Identity() {
     } catch { setErr("Copy failed — select the text and copy it manually."); }
   }
 
-  const fullUrl = id?.emergency_qr?.access_url
-    ? (typeof window !== "undefined" ? window.location.origin : "") + id.emergency_qr.access_url
-    : "";
+  function applyBase(e: React.FormEvent) {
+    e.preventDefault();
+    setBaseErr(""); setBaseMsg("");
+    const normalized = normalizeBaseUrl(baseInput);
+    if (!normalized) {
+      setBaseErr("Enter a full address such as http://192.168.1.20:3000 or https://your-tunnel.example");
+      return;
+    }
+    saveQrBaseOverride(normalized);
+    setBaseOverride(normalized);
+    setBaseInput(normalized);
+    setBaseMsg("QR address saved for this browser.");
+  }
+
+  function resetBase() {
+    saveQrBaseOverride("");
+    setBaseOverride("");
+    const auto = qr && origin ? effectiveQrBase(qr, origin, "") : "";
+    setBaseInput(auto);
+    setBaseMsg("Using the automatically detected address.");
+    setBaseErr("");
+  }
 
   return (
     <div>
@@ -80,14 +127,51 @@ function Identity() {
             </div>
           </div>
           {fullUrl && (
-            <div className="rounded-lg bg-slate-50 p-2">
-              <p className="text-xs text-slate-500">Emergency link</p>
+            <div className={`rounded-lg p-2 ${localOnly ? "bg-amber-50" : "bg-slate-50"}`}>
+              <p className="text-xs text-slate-500">Emergency link (encoded in the QR)</p>
               <p className="break-all font-mono text-xs text-slate-600">{fullUrl}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button variant="ghost" onClick={() => copy(fullUrl, "link")}>{copied === "link" ? "Link copied" : "Copy link"}</Button>
                 <Button variant="ghost" onClick={() => copy(id?.patient_code || "", "code")}>{copied === "code" ? "Code copied" : "Copy patient code"}</Button>
               </div>
+              {localOnly ? (
+                <p role="alert" className="mt-2 text-xs text-amber-900">
+                  <strong>This address only works on this computer.</strong> A phone cannot open localhost.
+                  Use this PC&apos;s LAN address (http://192.168.x.x:3000) on the same Wi-Fi, or a tunnel/public URL —
+                  change it under “Phone cannot open the QR?” below.
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">
+                  Phones must be able to reach this address. Same Wi-Fi: allow inbound TCP 3000 in Windows Firewall if the scan cannot connect
+                  (run <code>scripts/allow-lan-firewall.ps1</code> as Administrator). Other networks: use a tunnel/public URL.
+                </p>
+              )}
             </div>
+          )}
+          {qr && (
+            <details className="rounded-lg border border-lavender-100 p-2 text-xs text-slate-600">
+              <summary className="cursor-pointer text-lavender-600 underline">Phone cannot open the QR? Change the link address</summary>
+              <form onSubmit={applyBase} className="mt-2 space-y-2">
+                <p>
+                  Address encoded in the QR and emergency link. On the same Wi-Fi this is detected automatically from this PC&apos;s LAN IP;
+                  for another network paste a tunnel/public URL (Cloudflare Tunnel, ngrok, ...) or set <code>PUBLIC_BASE_URL</code> in the backend <code>.env</code>.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    className={`${inputClass} min-w-0 flex-1`}
+                    value={baseInput}
+                    onChange={e => setBaseInput(e.target.value)}
+                    placeholder="http://192.168.1.20:3000 or https://your-tunnel.example"
+                    aria-label="QR base URL"
+                  />
+                  <Button type="submit" variant="ghost">Save address</Button>
+                  {baseOverride && <Button type="button" variant="ghost" onClick={resetBase}>Use automatic</Button>}
+                </div>
+                {baseErr && <p role="alert" className="text-red-700">{baseErr}</p>}
+                {baseMsg && <p role="status" className="text-emerald-700">{baseMsg}</p>}
+                <p>Keep both LIFEKEY servers running, and keep any tunnel running while the QR is in use.</p>
+              </form>
+            </details>
           )}
           <p className="text-xs text-slate-500">
             Manage the QR (regenerate or revoke it), set your <strong>emergency PIN</strong> for responders who have no account,

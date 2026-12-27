@@ -12,7 +12,7 @@ from app.core.rbac import Principal, require_patient_access, require_patient_sel
 from app.document_processing.storage import ALLOWED_EXTENSIONS
 from app.models import ExtractedFact, MedicalDocument, User
 from app.schemas import DocumentOut, ExtractedFactOut, FactReviewRequest
-from app.services.documents import process_document, register_document
+from app.services.documents import delete_document_cascade, process_document, register_document
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -173,9 +173,10 @@ def delete_document(doc_id: str, principal: Principal = Depends(get_current_user
     require_patient_self(db, principal, doc.patient_id)  # only patient may delete own data
     from app.document_processing.storage import delete_stored
 
+    stored_path = doc.stored_path
     record_audit(db, "document_deleted", actor=principal.user, resource_type="medical_document", resource_id=doc.id, patient_id=doc.patient_id)
-    delete_stored(doc.stored_path)
-    db.delete(doc)
+    delete_document_cascade(db, doc)
     db.commit()
+    delete_stored(stored_path)
     return None
 

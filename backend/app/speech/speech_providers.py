@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from app.core.config import settings
 
 _LOCK = threading.Lock()
+_RUN_LOCK = threading.Lock()
 _MODEL_CACHE: dict[str, object] = {}
 
 # Languages Whisper handles well out of the box (subset relevant to LIFEKEY).
@@ -114,6 +115,13 @@ def transcribe(audio_bytes: bytes | None, *, language: str = "en", hint_text: st
                 "No live speech-to-text engine is configured. Audio was received but NOT transcribed. "
                 "Install the local extra (backend/requirements-local-ai.txt) or configure a provider.",
             )
+        # A real engine was configured but failed (bad/unsupported audio, model download
+        # problem, ...). Say so honestly instead of falling through to "no audio".
+        return TranscriptionResult(
+            "", language, p, 0.0, True,
+            f"Speech engine '{p}' could not transcribe this audio (unsupported/corrupt audio or engine error). "
+            "No text was fabricated. Try WAV/MP3/M4A or check backend logs.",
+        )
 
     if hint_text:
         return TranscriptionResult(
@@ -126,10 +134,38 @@ def transcribe(audio_bytes: bytes | None, *, language: str = "en", hint_text: st
     )
 
 
+def release_whisper_model() -> bool:
+    """Drop the cached Whisper model to free RAM for a local LLM/NLLB.
+
+    Returns False if a transcription is currently running (never interrupts it).
+    """
+    if not _RUN_LOCK.acquire(blocking=False):
+        return False
+    had_model = False
+    try:
+        with _LOCK:
+            had_model = "model" in _MODEL_CACHE
+            _MODEL_CACHE.clear()
+    finally:
+        _RUN_LOCK.release()
+    if had_model:
+        import gc
+
+        gc.collect()
+    return had_model
+
+
 def _whisper_model():
     with _LOCK:
         key = (settings.WHISPER_MODEL, settings.WHISPER_DEVICE, settings.WHISPER_COMPUTE_TYPE)
         if "model" not in _MODEL_CACHE or _MODEL_CACHE.get("key") != key:
+            # On memory-tight hosts unload a loopback Ollama LLM before loading Whisper.
+            try:
+                from app.ai.provider import ensure_local_llm_memory
+
+                ensure_local_llm_memory(1600)
+            except Exception:
+                pass
             from faster_whisper import WhisperModel  # type: ignore
 
             _MODEL_CACHE["model"] = WhisperModel(
@@ -144,25 +180,26 @@ def _whisper_model():
 def _faster_whisper_transcribe(audio_bytes: bytes, language: str) -> TranscriptionResult | None:
     """REAL local transcription via faster-whisper (CTranslate2). Offline after first model download."""
     try:
-        model = _whisper_model()
-        kwargs = {"beam_size": 5, "vad_filter": True}
-        if language in WHISPER_LANGUAGES:
-            kwargs["language"] = language
-        segments, info = model.transcribe(io.BytesIO(audio_bytes), **kwargs)
-        chunks: list[str] = []
-        logprobs: list[float] = []
-        for segment in segments:
-            if segment.text.strip():
-                chunks.append(segment.text.strip())
-                if getattr(segment, "avg_logprob", None) is not None:
-                    logprobs.append(float(segment.avg_logprob))
-        text = " ".join(chunks).strip()
-        confidence = math.exp(sum(logprobs) / len(logprobs)) if logprobs else (0.5 if text else 0.0)
-        detected = getattr(info, "language", language) or language
-        return TranscriptionResult(
-            text, detected, "faster_whisper_local", max(0.0, min(1.0, confidence)), not text or confidence < 0.55,
-            note="Local Whisper transcription; unclear words are not invented. Human review required for clinical use.",
-        )
+        with _RUN_LOCK:
+            model = _whisper_model()
+            kwargs = {"beam_size": 5, "vad_filter": True}
+            if language in WHISPER_LANGUAGES:
+                kwargs["language"] = language
+            segments, info = model.transcribe(io.BytesIO(audio_bytes), **kwargs)
+            chunks: list[str] = []
+            logprobs: list[float] = []
+            for segment in segments:
+                if segment.text.strip():
+                    chunks.append(segment.text.strip())
+                    if getattr(segment, "avg_logprob", None) is not None:
+                        logprobs.append(float(segment.avg_logprob))
+            text = " ".join(chunks).strip()
+            confidence = math.exp(sum(logprobs) / len(logprobs)) if logprobs else (0.5 if text else 0.0)
+            detected = getattr(info, "language", language) or language
+            return TranscriptionResult(
+                text, detected, "faster_whisper_local", max(0.0, min(1.0, confidence)), not text or confidence < 0.55,
+                note="Local Whisper transcription; unclear words are not invented. Human review required for clinical use.",
+            )
     except Exception:
         return None
 

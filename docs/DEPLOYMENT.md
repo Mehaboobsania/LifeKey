@@ -18,6 +18,8 @@ CELERY_BROKER_URL=redis://...
 ENABLE_BACKGROUND_JOBS=true
 BACKEND_CORS_ORIGINS=https://your-domain
 FRONTEND_URL=https://your-domain
+# Phone-reachable base for emergency QR codes/links (in local dev leave empty to auto-detect LAN IPv4):
+PUBLIC_BASE_URL=https://your-domain
 PUBLIC_FRONTEND_DOMAIN=your-domain
 PUBLIC_API_DOMAIN=api.your-domain
 PUBLIC_FRONTEND_URL=https://your-domain
@@ -64,7 +66,7 @@ Local engines (recommended, no keys): `.\scripts\setup-local-ai.ps1` installs Ra
 ```bash
 curl -s https://api.your-domain/api/v1/system/capabilities | jq
 ```
-Expect `ocr.status=real_local`, `speech.status=real_local`, `translation.status=real_local`. External AI/OCR/speech/translation providers (OpenAI/Anthropic/Azure/Google) are optional and require contracts + BAAs + data-residency review. **ABDM stays `demo`** until NHA HIU/HIP registration, `ABDM_CLIENT_ID/SECRET`, callbacks, consent artefacts and FHIR encryption are implemented and tested; do not describe it as connected before that.
+Expect `ocr.status=real_local`, `speech.status=real_local`, `translation.status=real_local`, and `public_url.phone_reachable=true` (with `PUBLIC_BASE_URL` or a detected LAN address). A malformed `STORAGE_ENCRYPTION_KEY` must report `storage.status=unavailable`, never a fake enabled status; `AI_PROVIDER=local_llm` is `real_local` only when the local model server actually responds. On a 16 GB CPU host, NLLB runs in an isolated worker process and is stopped before a local Ollama LLM call; a loopback Ollama model is unloaded before NLLB/Whisper loads when available RAM/commit is low. Switching engines therefore cold-loads the next model (allow up to 5 minutes; `frontend/next.config.js` sets `experimental.proxyTimeout=300000` for the dev proxy). External AI/OCR/speech/translation providers (OpenAI/Anthropic/Azure/Google) are optional and require contracts + BAAs + data-residency review. **ABDM stays `demo`** until NHA HIU/HIP registration, `ABDM_CLIENT_ID/SECRET`, callbacks, consent artefacts and FHIR encryption are implemented and tested; do not describe it as connected before that.
 
 ### Email delivery
 `EMAIL_DELIVERY=outbox` (default) writes files to `storage/outbox` and is **not** delivery. For real password reset and notifications set `EMAIL_DELIVERY=smtp` plus `SMTP_*` and verify with `/auth/forgot-password`. Never return reset tokens in production.

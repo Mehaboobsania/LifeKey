@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     BACKEND_CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     FRONTEND_URL: str = "http://localhost:3000"
+    # Phone-reachable address encoded in emergency QR codes + links. Examples:
+    #   http://192.168.1.20:3000  (same Wi-Fi)   https://abc123.trycloudflare.com (tunnel)
+    # Empty = auto-detect the LAN address / use the non-loopback request origin.
+    PUBLIC_BASE_URL: str = ""
 
     # --- Security ---
     SECRET_KEY: str = "change-me-in-production-use-a-long-random-string"
@@ -56,7 +60,7 @@ class Settings(BaseSettings):
     STORAGE_ENCRYPTION_KEY: str = ""  # optional at-rest key for local adapter
 
     # --- AI / LLM provider ---
-    AI_PROVIDER: str = "local"  # local | openai | anthropic | custom
+    AI_PROVIDER: str = "local"  # local | openai | anthropic | local_llm (OpenAI-compatible local server, e.g. Ollama)
     OPENAI_API_KEY: str = ""
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     OPENAI_MODEL: str = "gpt-4o-mini"
@@ -92,7 +96,7 @@ class Settings(BaseSettings):
     WHISPER_COMPUTE_TYPE: str = "int8"
     NLLB_MODEL: str = "facebook/nllb-200-distilled-600M"
     TRANSLATION_AUTO_DOWNLOAD_MODELS: bool = True
-    LOCAL_MODEL_WARMUP: bool = True  # load cached NLLB translation model in the background at startup
+    LOCAL_MODEL_WARMUP: bool = True  # preload cached NLLB in its isolated worker at startup (skipped when AI_PROVIDER=local_llm)
     TRANSLATION_MAX_CHARS: int = 2000
     AUDIO_RETENTION_DEFAULT: bool = False
     AUDIO_RETENTION_DAYS: int = 30

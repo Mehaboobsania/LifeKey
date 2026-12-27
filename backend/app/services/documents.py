@@ -198,6 +198,75 @@ def process_document(db: Session, doc: MedicalDocument, actor: User | None = Non
     return doc
 
 
+def delete_document_cascade(db: Session, doc: MedicalDocument) -> None:
+    """Remove a document and every record derived from it, in FK-safe order.
+
+    Facts, typed records, events, lab results, provenance, graph edges and
+    conflicts are produced by the extraction pipeline and are meaningless once
+    the source document is deleted. The caller commits and deletes the stored
+    file afterwards so a failed DB transaction never leaves a dangling row.
+    """
+    from app.models import Conflict, ConflictResolution, KnowledgeGraphEdge, Provenance
+
+    doc_id = doc.id
+    derived_models = (
+        (ExtractedFact, ExtractedFact.document_id),
+        (MedicalEvent, MedicalEvent.source_document_id),
+        (MedicalCondition, MedicalCondition.source_document_id),
+        (Allergy, Allergy.source_document_id),
+        (Medication, Medication.source_document_id),
+        (Prescription, Prescription.source_document_id),
+        (LaboratoryTest, LaboratoryTest.source_document_id),
+        (LaboratoryResult, LaboratoryResult.source_document_id),
+        (Provenance, Provenance.source_document_id),
+    )
+    derived_ids: set[str] = {doc_id}
+    for model, col in derived_models:
+        derived_ids.update(row[0] for row in db.query(model.id).filter(col == doc_id).all())
+
+    conflict_rows = (
+        db.query(Conflict)
+        .filter(
+            (Conflict.source_a_document_id == doc_id)
+            | (Conflict.source_b_document_id == doc_id)
+            | (Conflict.source_a_id.in_(derived_ids))
+            | (Conflict.source_b_id.in_(derived_ids))
+        )
+        .all()
+    )
+    conflict_ids = [c.id for c in conflict_rows]
+    if conflict_ids:
+        db.query(ConflictResolution).filter(ConflictResolution.conflict_id.in_(conflict_ids)).delete(synchronize_session=False)
+        db.query(Conflict).filter(Conflict.id.in_(conflict_ids)).delete(synchronize_session=False)
+
+    db.query(KnowledgeGraphEdge).filter(
+        (KnowledgeGraphEdge.source_document_id == doc_id)
+        | (KnowledgeGraphEdge.source_id.in_(derived_ids))
+        | (KnowledgeGraphEdge.target_id.in_(derived_ids))
+    ).delete(synchronize_session=False)
+
+    # Delete typed records before the document (FKs), and dependents (e.g.
+    # prescription -> medication, lab result -> test) before their parents.
+    for model, col in (
+        (Prescription, Prescription.source_document_id),
+        (LaboratoryResult, LaboratoryResult.source_document_id),
+        (LaboratoryTest, LaboratoryTest.source_document_id),
+        (Medication, Medication.source_document_id),
+        (MedicalCondition, MedicalCondition.source_document_id),
+        (Allergy, Allergy.source_document_id),
+        (MedicalEvent, MedicalEvent.source_document_id),
+        (ExtractedFact, ExtractedFact.document_id),
+        (Provenance, Provenance.source_document_id),
+    ):
+        db.query(model).filter(col == doc_id).delete(synchronize_session=False)
+
+    db.query(MedicalDocument).filter(MedicalDocument.duplicate_of_id == doc_id).update(
+        {MedicalDocument.duplicate_of_id: None}, synchronize_session=False
+    )
+    db.delete(doc)
+    db.flush()
+
+
 def _build_memory(db: Session, doc: MedicalDocument, extraction, provenance, actor: User | None) -> None:
     """Create timeline events + typed records + knowledge-graph edges. Never auto-verifies."""
     pid = doc.patient_id

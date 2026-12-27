@@ -1,5 +1,9 @@
 // Typed-ish API client. Token stored in localStorage. No secrets in source.
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Default (""): same-origin /api/v1, proxied server-side by Next.js rewrites to
+// the backend. That keeps the app working from a phone via a LAN IP or tunnel,
+// where "localhost" would point at the phone itself. An explicit
+// NEXT_PUBLIC_API_URL still overrides this.
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const API_PREFIX = "/api/v1";
 
 export const TOKEN_KEY = "lifekey_token";

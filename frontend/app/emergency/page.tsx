@@ -29,6 +29,7 @@ export default function EmergencyPortal() {
   const [token, setToken] = useState("");
   const [reason, setReason] = useState("");
   const [resolved, setResolved] = useState<any>(null);
+  const [autoResolving, setAutoResolving] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [err, setErr] = useState("");
   const [sessionToken, setSessionToken] = useState<string | null>(null);
@@ -54,10 +55,21 @@ export default function EmergencyPortal() {
   const [lookupErr, setLookupErr] = useState("");
   const [lookupBusy, setLookupBusy] = useState(false);
 
-  // allow token from URL ?token= (from scanning the patient's QR code)
+  // Allow token from URL ?token= (from scanning the patient's QR code) and
+  // resolve the identity automatically so the responder immediately sees
+  // "QR valid - patient code ..." without pressing Check. Identity only: no
+  // medical data is returned until a verified, reasoned emergency request.
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("token");
-    if (t) setToken(t);
+    if (!t) return;
+    setToken(t);
+    let alive = true;
+    setAutoResolving(true);
+    api.emergencyResolve(t.trim())
+      .then(r => { if (alive) { setResolved(r); setErr(""); } })
+      .catch((ex: any) => { if (alive) setErr(ex.message || "This QR link is invalid, revoked, or has expired."); })
+      .finally(() => { if (alive) setAutoResolving(false); });
+    return () => { alive = false; };
   }, []);
 
   function resetPortalState() {
@@ -199,6 +211,11 @@ export default function EmergencyPortal() {
                       <Button type="button" variant="ghost" onClick={resolve} disabled={!token.trim()}>Check</Button>
                     </div>
                   </Field>
+                  {autoResolving && (
+                    <p role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                      Checking QR link...
+                    </p>
+                  )}
                   {resolved && (
                     <p className={`rounded-lg px-3 py-2 text-sm ${resolved.pin_enabled ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
                       {resolved.method === "patient_code" ? "Patient code recognised" : "QR valid"} · Patient code <strong>{resolved.patient_code}</strong>.{" "}

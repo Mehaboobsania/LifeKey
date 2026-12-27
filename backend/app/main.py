@@ -30,9 +30,15 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
-    # Preload the cached offline translation model in the background so the first
-    # translation does not stall for 1-2 minutes. Never downloads; failures ignored.
-    if settings.LOCAL_MODEL_WARMUP and settings.TRANSLATION_PROVIDER.strip().lower() in ("auto", "nllb_local", "argos_local"):
+    # Preload cached offline NLLB in its isolated worker so the first translation
+    # does not stall. Skip when a loopback/local LLM is configured: NLLB's worker
+    # uses ~3.5 GB RAM and is started on demand, then stopped before an LLM call.
+    # Never downloads from this warmup; failures are ignored.
+    if (
+        settings.LOCAL_MODEL_WARMUP
+        and settings.AI_PROVIDER.strip().lower() != "local_llm"
+        and settings.TRANSLATION_PROVIDER.strip().lower() in ("auto", "nllb_local", "argos_local")
+    ):
         import threading
 
         def _warm_local_models() -> None:
@@ -40,7 +46,7 @@ async def lifespan(app: FastAPI):
                 from app.speech import translation as tr
 
                 if tr.provider_name() == "nllb_local":
-                    tr._nllb_load()
+                    tr.warmup_nllb()
             except Exception:
                 pass
 

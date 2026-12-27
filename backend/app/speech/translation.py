@@ -18,8 +18,12 @@ are flagged uncertain. Original transcript is always preserved separately.
 """
 from __future__ import annotations
 
+import atexit
 import importlib.util
+import json
 import os
+import subprocess
+import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -115,13 +119,18 @@ def _nllb_weights_present() -> bool:
     return False
 
 
+def _nllb_ready() -> bool:
+    """NLLB is usable only when its Python deps AND cached weights are present."""
+    return _has("transformers") and _has("torch") and _nllb_weights_present()
+
+
 def provider_name() -> str:
     """Effective configured provider (cheap; never triggers a model download)."""
     p = settings.TRANSLATION_PROVIDER.strip().lower()
     if p == "auto":
         if _argos_installed():
             return "argos_local"
-        if _nllb_weights_present():
+        if _nllb_ready():
             return "nllb_local"
         if settings.AZURE_SPEECH_KEY and settings.AZURE_SPEECH_REGION:
             return "azure"
@@ -148,12 +157,12 @@ def translation_capabilities() -> dict:
         "configured": settings.TRANSLATION_PROVIDER,
         "effective": provider_name(),
         "argos_local": _argos_installed(),
-        "nllb_local": _has("transformers") and _has("torch") and _nllb_weights_present(),
+        "nllb_local": _nllb_ready(),
         "azure": bool(settings.AZURE_SPEECH_KEY and settings.AZURE_SPEECH_REGION),
         "google": bool(settings.GOOGLE_TRANSLATE_API_KEY),
         "openai": bool(settings.OPENAI_API_KEY),
         "auto_download_models": settings.TRANSLATION_AUTO_DOWNLOAD_MODELS,
-        "offline_capable": _argos_installed() or _nllb_weights_present(),
+        "offline_capable": _argos_installed() or _nllb_ready(),
         "languages": list(_NLLB_LANG.keys()),
     }
 
@@ -343,21 +352,144 @@ def _argos_translate(text: str, src: str, tgt: str) -> TranslationResult | None:
 # --------------------------------------------------------------------------- #
 # NLLB-200 (offline once weights are cached)
 # --------------------------------------------------------------------------- #
-_nllb_cache: dict = {}
+class _NllbWorker:
+    """Lazily started NLLB subprocess with a single JSON-lines request pipe."""
+
+    def __init__(self) -> None:
+        self.proc: subprocess.Popen | None = None
+
+    def running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def _start(self) -> None:
+        if self.running():
+            return
+        self.stop()
+        env = os.environ.copy()
+        backend_dir = str(Path(__file__).resolve().parents[2])
+        existing = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = backend_dir + (os.pathsep + existing if existing else "")
+        env["PYTHONUNBUFFERED"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        # stderr is discarded: HF/PyTorch progress must never fill a pipe or
+        # corrupt the JSON-lines protocol on stdout.
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "app.speech.nllb_worker"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+            env=env,
+        )
+
+    def call(self, payload: dict, timeout: float = 300.0) -> str | None:
+        try:
+            self._start()
+        except Exception:
+            self.proc = None
+            return None
+        proc = self.proc
+        assert proc is not None and proc.stdin is not None and proc.stdout is not None
+        timed_out = threading.Event()
+
+        def _kill() -> None:
+            timed_out.set()
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+        timer = threading.Timer(timeout, _kill)
+        timer.daemon = True
+        timer.start()
+        try:
+            proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+            line = proc.stdout.readline()
+        except Exception:
+            line = ""
+        finally:
+            timer.cancel()
+        if not line or timed_out.is_set():
+            self.stop()
+            return None
+        try:
+            data = json.loads(line)
+        except Exception:
+            self.stop()
+            return None
+        if not data.get("ok"):
+            self.stop()
+            return None
+        if payload.get("op") == "warmup":
+            return "__warm__"
+        return data.get("translated") or None
+
+    def stop(self) -> bool:
+        proc = self.proc
+        self.proc = None
+        if proc is None:
+            return False
+        was_running = proc.poll() is None
+        try:
+            if proc.poll() is None:
+                try:
+                    if proc.stdin is not None:
+                        proc.stdin.close()
+                except Exception:
+                    pass
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except Exception:
+                    proc.kill()
+                    try:
+                        proc.wait(timeout=3)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+        for stream in (proc.stdin, proc.stdout):
+            try:
+                if stream is not None:
+                    stream.close()
+            except Exception:
+                pass
+        return was_running
 
 
-def _nllb_load():
-    with _LOCK:
-        if "model" not in _nllb_cache:
-            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+_WORKER_LOCK = threading.Lock()
+_nllb_worker = _NllbWorker()
+atexit.register(_nllb_worker.stop)
 
-            name = settings.NLLB_MODEL
-            tok = AutoTokenizer.from_pretrained(name)
-            model = AutoModelForSeq2SeqLM.from_pretrained(name)
-            model.eval()
-            _nllb_cache["tok"] = tok
-            _nllb_cache["model"] = model
-    return _nllb_cache["tok"], _nllb_cache["model"]
+
+def warmup_nllb() -> bool:
+    """Preload NLLB inside the isolated worker process (never in the backend)."""
+    with _WORKER_LOCK:
+        try:
+            from app.ai.provider import ensure_local_llm_memory
+
+            ensure_local_llm_memory(4500)
+        except Exception:
+            pass
+        return _nllb_worker.call({"op": "warmup"}, timeout=300.0) == "__warm__"
+
+
+def release_nllb() -> bool:
+    """Terminate the NLLB worker so its RAM returns to the OS immediately.
+
+    PyTorch's Windows CPU allocator keeps freed tensor pages committed inside
+    the process, so the only reliable way to release NLLB's ~3.5 GB is to stop
+    its worker process. Skips (False) while a translation is in progress.
+    """
+    if not _WORKER_LOCK.acquire(blocking=False):
+        return False
+    try:
+        return _nllb_worker.stop()
+    finally:
+        _WORKER_LOCK.release()
 
 
 def _nllb_local_translate(text: str, source_language: str, target_language: str) -> TranslationResult | None:
@@ -367,8 +499,6 @@ def _nllb_local_translate(text: str, source_language: str, target_language: str)
         if not tgt:
             return None
         src = _NLLB_LANG.get(source_language, "eng_Latn")
-        tok, model = _nllb_load()
-        tok.src_lang = src
         # chunk long input to stay inside the 512-token limit
         chunks: list[str] = []
         current = ""
@@ -383,17 +513,20 @@ def _nllb_local_translate(text: str, source_language: str, target_language: str)
         if current:
             chunks.append(current)
 
-        outputs: list[str] = []
-        with _LOCK:
-            import torch
+        with _WORKER_LOCK:
+            # On memory-tight machines unload a local Ollama LLM first so both
+            # local engines can run sequentially without exhausting RAM/commit.
+            try:
+                from app.ai.provider import ensure_local_llm_memory
 
-            for chunk in chunks:
-                inp = tok(chunk, return_tensors="pt", truncation=True, max_length=512)
-                with torch.no_grad():
-                    generated = model.generate(**inp, forced_bos_token_id=tok.convert_tokens_to_ids(tgt), max_new_tokens=512)
-                outputs.append(tok.batch_decode(generated, skip_special_tokens=True)[0])
-        translated = " ".join(o.strip() for o in outputs if o.strip()).strip()
-        if not translated:
+                ensure_local_llm_memory(4500)
+            except Exception:
+                pass
+            translated = _nllb_worker.call(
+                {"op": "translate", "src": src, "tgt": tgt, "chunks": chunks},
+                timeout=300.0,
+            )
+        if not translated or translated == "__warm__":
             return None
         return TranslationResult(text, translated, source_language, target_language, "nllb_local", 0.75, False,
                                  note="Pretrained NLLB-200 local model; output not medically verified; never invents medication/dosage; human check.")

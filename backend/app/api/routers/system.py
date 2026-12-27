@@ -1,7 +1,7 @@
 """System-level status endpoints: health + honest capability report."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -12,9 +12,9 @@ router = APIRouter(prefix="/system", tags=["system"])
 
 
 @router.get("/capabilities")
-def capabilities(db: Session = Depends(get_db)):
+def capabilities(request: Request, db: Session = Depends(get_db)):
     """Public, secret-free report of what actually works in this deployment."""
-    return build_capabilities(db)
+    return build_capabilities(db, request)
 
 
 @router.get("/version")

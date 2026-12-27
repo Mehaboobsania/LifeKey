@@ -55,6 +55,19 @@ def test_emergency_qr_workflow(client):
     assert len(sessions) >= 1
 
 
+def test_emergency_resolve_accepts_full_qr_link(client):
+    ptok, _ = _patient(client, email="qrl@example.com")
+    qr = client.get(f"{API}/patients/me/qr", headers=auth(ptok)).json()
+    full_link = f"http://192.168.1.20:3000{qr['access_url']}"
+    r = client.get(f"{API}/emergency/resolve", params={"token": full_link})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["resolved"] is True and body["method"] == "qr"
+    assert "Pat" not in str(body)
+    # Invalid links stay rejected, never treated as a patient code.
+    assert client.get(f"{API}/emergency/resolve", params={"token": "http://192.168.1.20:3000/emergency?token=bogus"}).status_code == 404
+
+
 def test_emergency_requires_reason(client):
     ptok, _ = _patient(client)
     token = client.get(f"{API}/patients/me/qr", headers=auth(ptok)).json()["access_url"].split("token=")[1]

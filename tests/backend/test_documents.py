@@ -152,6 +152,52 @@ def test_fact_review(client):
     assert r.status_code == 200 and r.json()["verification_status"] == "verified"
 
 
+def test_delete_processed_document_cascades(client, db):
+    """Deleting a processed document must not fail on derived-row FK constraints
+    and must clean up extracted records + stored file."""
+    from pathlib import Path
+
+    from app.models import (
+        Allergy,
+        ExtractedFact,
+        KnowledgeGraphEdge,
+        LaboratoryResult,
+        LaboratoryTest,
+        MedicalCondition,
+        MedicalDocument,
+        MedicalEvent,
+        Medication,
+        Prescription,
+        Provenance,
+    )
+
+    tok, pid = _patient(client)
+    pdf = make_pdf(PRESCRIPTION_TEXT)
+    doc = client.post(f"{API}/documents", headers=auth(tok),
+                      files={"file": ("prescription.pdf", pdf, "application/pdf")}).json()
+    doc_id = doc["id"]
+    stored_path = db.get(MedicalDocument, doc_id).stored_path
+    assert Path(stored_path).exists()
+    # confirm the pipeline actually produced dependent rows
+    assert db.query(ExtractedFact).filter_by(document_id=doc_id).count() > 0
+    assert db.query(MedicalEvent).filter_by(source_document_id=doc_id).count() > 0
+
+    r = client.delete(f"{API}/documents/{doc_id}", headers=auth(tok))
+    assert r.status_code == 204, r.text
+    db.expire_all()
+    assert db.get(MedicalDocument, doc_id) is None
+    assert db.query(ExtractedFact).filter_by(document_id=doc_id).count() == 0
+    for model in (MedicalEvent, MedicalCondition, Allergy, Medication, Prescription,
+                  LaboratoryTest, LaboratoryResult, Provenance):
+        assert db.query(model).filter_by(source_document_id=doc_id).count() == 0
+    assert db.query(KnowledgeGraphEdge).filter_by(source_document_id=doc_id).count() == 0
+    assert not Path(stored_path).exists()
+    assert not Path(stored_path + ".meta.json").exists()
+    # patient still exists and can list documents
+    assert client.get(f"{API}/documents", headers=auth(tok)).status_code == 200
+    assert client.get(f"{API}/documents/{doc_id}", headers=auth(tok)).status_code == 404
+
+
 def test_conflict_detection_and_resolution(client):
     tok, pid = _patient(client)
     # two conflicting lab results same test+date

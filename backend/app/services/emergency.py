@@ -140,6 +140,15 @@ def resolve_subject(db: Session, token_or_code: str) -> tuple[PatientProfile | N
     value = (token_or_code or "").strip()
     if not value:
         return None, "", None
+    # A responder may paste the full scanned QR link (e.g.
+    # "http://192.168.1.20:3000/emergency?token=...") rather than just the token.
+    # Accept it by extracting the token query parameter; never use any other part
+    # of the pasted link as an identifier.
+    token_match = re.search(r"[?&]token=([^&#\s]+)", value)
+    if token_match:
+        from urllib.parse import unquote
+
+        value = unquote(token_match.group(1)).strip()
     qr = resolve_qr(db, value)
     if qr:
         return db.get(PatientProfile, qr.patient_id), "qr", qr.id

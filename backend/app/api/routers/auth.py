@@ -114,7 +114,9 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     if user and user.is_active:
         raw = issue_password_reset(db, user)
         db.commit()
-        reset_link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
+        from app.core.urls import effective_frontend_url
+
+        reset_link = f"{effective_frontend_url().rstrip('/')}/reset-password?token={raw}"
         result = send_email(
             user.email,
             "Reset your LIFEKEY password",

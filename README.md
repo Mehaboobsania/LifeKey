@@ -63,6 +63,36 @@ Flags: `.\scripts\start.ps1 -SkipInstall`, `-NoSeed`.
 ```
 This installs RapidOCR + pypdfium2 (scanned images/PDFs), faster-whisper (speech) and NLLB-200 (translation). Models download once, then everything runs offline. Check **Settings → What actually works here** or `GET /api/v1/system/capabilities`.
 
+### Opening the emergency QR code from a phone
+
+Emergency QR codes contain an **absolute, phone-reachable URL** such as `http://192.168.29.244:3000/emergency?token=...` (never `localhost` - on a phone, localhost means the phone itself). The base address is chosen in this order:
+
+1. `PUBLIC_BASE_URL` from `.env` (a pinned LAN address or tunnel URL),
+2. the non-loopback origin you opened the page with,
+3. this PC's auto-detected LAN IPv4 address + frontend port,
+4. `FRONTEND_URL` / localhost as an honest fallback (the identity page and **Settings > Phone / QR links** warn when this happens).
+
+**Same Wi-Fi (no tunnel):**
+```powershell
+# 1. keep the backend and frontend running
+.\scripts\start.ps1
+
+# 2. allow inbound TCP 3000 from the local subnet only (Administrator PowerShell)
+.\scripts\allow-lan-firewall.ps1
+
+# 3. optional check
+.\scripts\allow-lan-firewall.ps1 -Status
+```
+Open `http://<this-pc-lan-ip>:3000/app/identity` on a phone connected to the same Wi-Fi and scan the QR shown there. The backend stays bound to `127.0.0.1:8000`; the Next.js frontend proxies `/api/*` to it server-side, so only the frontend port (3000) needs to be reachable. Windows Firewall blocks inbound connections by default, and some guest/office Wi-Fi networks enable client isolation - in that case use a phone hotspot or a tunnel.
+
+**From another network / using a tunnel:** run Cloudflare Tunnel or ngrok against `http://localhost:3000` and set the public URL:
+```dotenv
+PUBLIC_BASE_URL=https://your-tunnel-host.example
+```
+Restart the backend after editing `.env`. You can also paste a temporary override under **Identity -> Phone cannot open the QR? Change the link address** (saved in that browser's localStorage); it does not change server config. Remove the firewall rule with `.\scripts\allow-lan-firewall.ps1 -Remove`.
+
+Scanning the QR opens `/emergency?token=...`, which auto-checks the identifier and shows the patient code and whether an emergency PIN is set. It never shows medical data before a verified, logged emergency request. Pasting the full QR link into the emergency form also works.
+
 ### Manual (no script)
 
 ```powershell
@@ -107,13 +137,14 @@ Copy `.env.example` → `.env`. **No secrets in source; nothing hardcoded.** Key
 - `DATABASE_URL` — `sqlite:///...` (default) or `postgresql+psycopg://user:pass@host:5432/db`.
 - `SECRET_KEY` — strong random; `python -c "import secrets;print(secrets.token_urlsafe(48))"`.
 - `APP_ENV=development` (seeds synthetic data) / `production`.
-- `STORAGE_DIR`, `STORAGE_BACKEND=local|s3`, `MAX_UPLOAD_BYTES`, `ALLOWED_UPLOAD_*`.
-- `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `ANTHROPIC_API_KEY`, `LOCAL_LLM_BASE_URL`, `EMBEDDING_PROVIDER`, `RAG_TOP_K`.
+- `FRONTEND_URL`, `BACKEND_CORS_ORIGINS`, `PUBLIC_BASE_URL` - `PUBLIC_BASE_URL` is the phone-reachable address encoded in emergency QR codes/links (empty = auto-detect LAN IP; set a tunnel URL for remote access).
+- `STORAGE_DIR`, `STORAGE_BACKEND=local|s3`, `STORAGE_ENCRYPTION_KEY` (valid Fernet key enables at-rest encryption; an invalid key is reported and uploads are blocked rather than stored unencrypted), `MAX_UPLOAD_BYTES`, `ALLOWED_UPLOAD_*`.
+- `AI_PROVIDER=local|openai|anthropic|local_llm`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `ANTHROPIC_API_KEY`, `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_MODEL`, `EMBEDDING_PROVIDER`, `RAG_TOP_K`.
 - `OCR_ENGINE=auto|rapidocr|easyocr|tesseract|paddle|local`, `TESSERACT_CMD`, `OCR_LANGUAGES`, `PDF_OCR_MAX_PAGES`.
 - `SPEECH_PROVIDER=auto|faster_whisper_local|azure|openai`, `TRANSLATION_PROVIDER=auto|argos_local|nllb_local|azure|google|openai`, `WHISPER_MODEL`, `NLLB_MODEL`, `TRANSLATION_AUTO_DOWNLOAD_MODELS`, `TTS_PROVIDER`, `AZURE_SPEECH_KEY/REGION`, `AUDIO_RETENTION_DEFAULT`.
 - `EMAIL_DELIVERY=outbox|smtp`, `SMTP_HOST/PORT/USER/PASSWORD/FROM`, `NOTIFY_EMAIL_ENABLED` (outbound email).
 - `ABDM_PROVIDER=sandbox_mock`, `ABDM_*`, `LAB_PROVIDER=demo`, `EMAIL_PROVIDER=local_import`, `REDIS_URL`, `CELERY_BROKER_URL`.
-- Frontend: `NEXT_PUBLIC_API_URL=http://localhost:8000` (`frontend/.env` or `.env.local`).
+- Frontend: by default the browser calls same-origin `/api/v1` and Next.js rewrites `/api/*` to `BACKEND_INTERNAL_URL` (default `http://127.0.0.1:8000`). Leave `NEXT_PUBLIC_API_URL` unset for phone/LAN/tunnel use; set `BACKEND_INTERNAL_URL` only if the backend runs elsewhere. Restart the frontend after changing `next.config.js`/env.
 
 ---
 
@@ -164,9 +195,12 @@ AI_PROVIDER=openai
 OPENAI_API_KEY=...           # secret, in .env only
 OPENAI_MODEL=gpt-4o-mini
 # or AI_PROVIDER=anthropic + ANTHROPIC_API_KEY
-# or AI_PROVIDER=local_llm + LOCAL_LLM_BASE_URL=http://localhost:11434/v1 (Ollama)
+# or a local Ollama model (no API key / no cloud):
+AI_PROVIDER=local_llm
+LOCAL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+LOCAL_LLM_MODEL=llama3:latest
 ```
-Honest provider status: `GET /api/v1/ai/status`. Without a key, AI runs in local grounded mode.
+Honest provider status: `GET /api/v1/ai/status` and **Settings > What actually works here**. `local` = deterministic grounded retrieval (no generative model); `local_llm` is reported `real_local` only when the local server is reachable, and answers fall back to local grounded retrieval with a clear note if it goes down. Generative answers are still restricted to retrieved evidence, never diagnosis/prescribing.
 
 ## Real local engines (recommended; no API keys)
 
@@ -186,7 +220,7 @@ Everything below runs on your machine. First model download needs internet; afte
 - **Translation:** `TRANSLATION_PROVIDER=auto` uses Argos/NLLB locally, then cloud credentials if present. If none is available it returns the **original text unchanged** with `provider="unavailable"` (never a fake translation).
 - **Speech:** `SPEECH_PROVIDER=auto` uses offline Whisper; the UI also supports the browser Web Speech API and an "Upload audio" path that calls `POST /api/v1/consultations/transcribe` (in-memory, not retained, consent required).
 - **OCR:** `OCR_ENGINE=auto` uses RapidOCR for images and rasterises scanned PDFs with pypdfium2. If no engine exists, no text is invented; the document is flagged `needs_review`.
-- **Status:** `GET /api/v1/system/capabilities` (also shown in **Settings**) reports `real_local` / `configured` / `demo` / `unavailable` for every subsystem, with remediation text. **ABDM is always `demo`** unless NHA credentials and callbacks are actually configured.
+- **Status:** `GET /api/v1/system/capabilities` (also shown in **Settings**) reports `real_local` / `configured` / `demo` / `unavailable` for every subsystem, with remediation text. **ABDM stays `demo`** unless NHA credentials, callbacks and FHIR encryption are actually configured; even then this build reports `configured` without claiming connectivity is verified. A `custom` lab provider likewise reports `unavailable` unless both `LAB_API_BASE_URL` and `LAB_API_KEY` are set (manual lab records/uploads remain real local data). Storage encryption reports `unavailable` when `STORAGE_ENCRYPTION_KEY` is malformed instead of silently storing plaintext.
 
 ## Configuring OCR
 `OCR_ENGINE=auto`. Embedded-PDF text always works. Images and scanned PDFs use **RapidOCR** (install with `backend/requirements-local-ai.txt`), then EasyOCR, Tesseract (`pytesseract` + binary) or PaddleOCR. Without an engine, images are **not** fabricated; they're flagged `needs_review`. Engine + confidence are recorded per document.
@@ -194,7 +228,7 @@ Everything below runs on your machine. First model download needs internet; afte
 ## Configuring speech & translation
 `SPEECH_PROVIDER=auto` / `TRANSLATION_PROVIDER=auto` prefer real **offline** engines (Whisper, NLLB-200/Argos), then configured cloud providers (**Azure Speech**, **Google Translate**, **OpenAI**). `local_simulation` is only used when explicitly selected; it is labelled as **not a real translation**. The consultation UI shows the effective engines, keeps the original transcript separate, requires explicit consent, and never invents medication names or dosages. Status: `GET /api/v1/consultations/provider-status`. Type in the language's own script (e.g. తెలుగు, हिन्दी) or use the mic / **Upload audio** — romanized text such as "naaku thala noppi" is flagged **uncertain** with an explanation instead of being echoed back as if it were translated. **Human interpreter fallback** for critical communication. Languages: te, hi, ur, en, ta, kn, ml, bn, +more.
 
-**Speed:** the cached offline translation model is preloaded in the background when the backend starts (`LOCAL_MODEL_WARMUP=true`), so the first translation is ready shortly after startup. Later turns take a few seconds on CPU.
+**Speed & memory:** NLLB runs in an isolated worker process so its PyTorch memory is returned to the OS when idle. With `LOCAL_MODEL_WARMUP=true` it preloads at startup except when `AI_PROVIDER=local_llm` (then it loads on first translation and is stopped before an LLM chat). On 16 GB machines the backend automatically unloads a loopback Ollama model before loading NLLB/Whisper, and stops the NLLB worker before a local LLM call, so the engines run sequentially without running out of RAM. First translation/LLM call on CPU can take ~30–90 s; later calls are faster while the model stays loaded.
 
 **Consultation Memory Mode (plain-language draft):** "Generate draft summary" writes the summary in **simple words in the patient's consultation language** (Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam, Bengali, English) using the patient's own words and the stored translation of the doctor's statements. Headings and the "not a diagnosis" note are localised; an English version is available for clinicians/sharing, and the raw structured JSON is hidden under a collapsible "Technical details" section for developers. Nothing is stored in medical memory until the patient confirms; an optional correction note is saved with it.
 
@@ -228,7 +262,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 
 **Built-in:** bcrypt password hashing; **JWT access + refresh tokens (rotation + revocation + logout; refresh hashed at rest)**; secure random tokens; **RBAC + resource-level authorisation (backend-enforced)**; consent checks; admins **not** auto-granted medical access; secure QR (identifier only); time-limited emergency sessions; revocation; **rate limiting**; input validation (Pydantic); file type/size/content validation; secure access-controlled file storage; **audit logging**; safe error messages; security headers; no secrets in source; data retention + deletion; honest non-fabrication.
 
-**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here); at-rest encryption for local files is adapter-stub (`STORAGE_ENCRYPTION_KEY`); rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md` and `docs/DEPLOYMENT.md` (publishing checklist + honest compliance).
+**Production-ready vs. needs hardening (local academic demo):** encryption-in-transit requires HTTPS/TLS at deployment (not forced here; use a tunnel/HTTPS proxy for remote phone access rather than exposing port 3000 publicly); at-rest encryption for local files is implemented (Fernet) when a valid `STORAGE_ENCRYPTION_KEY` is configured - key custody/rotation remains an operational task, and files stored before enabling it remain unencrypted; rate limiter is in-memory (use Redis in prod); no automated PHI log scrubbing; no formal penetration test; **NOT HIPAA/GDPR/ABDM-certified**; no real ABDM; no real clinical validation. **We do not claim regulatory compliance.** See `docs/SECURITY.md` and `docs/DEPLOYMENT.md` (publishing checklist + honest compliance).
 
 ---
 
@@ -266,7 +300,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Background jobs (Redis/Celery-compatible) | ⚙️ optional; inline by default |
 | S3 object storage adapter | ⚙️ local default; adapter seam |
 | pgvector semantic embeddings | ⚙️ optional; local embeddings default |
-| Local model (Ollama) | ⚙️ adapter; needs local server |
+| Local model (Ollama/OpenAI-compatible) | ✅ adapter + honest reachability status; falls back to grounded retrieval when server is down |
 | **Not medical advice / not a medical device / no regulatory claims** | ⚠️ explicit |
 
 ---
@@ -314,12 +348,13 @@ LIFEKEY/
 - **Migrations:** run `scripts\migrate.ps1`; check `DATABASE_URL`; for PostgreSQL ensure DB is up + reachable. `alembic ... upgrade head`.
 - **Docker:** start Docker Desktop; `docker compose down -v` to reset; check `docker ps`.
 - **OCR not extracting scanned images:** run `.\scripts\setup-local-ai.ps1` (RapidOCR + pypdfium2, no system binary), or install Tesseract + `pytesseract`; unclear text stays `requires_review`.
-- **AI not generative:** no key configured → honest local grounded mode; set `OPENAI_API_KEY` + `AI_PROVIDER=openai`.
+- **AI not generative:** `AI_PROVIDER=local` is deterministic local grounded mode (no model). For local generative drafting set `AI_PROVIDER=local_llm`, `LOCAL_LLM_BASE_URL=http://127.0.0.1:11434/v1`, `LOCAL_LLM_MODEL=llama3:latest` and keep Ollama running (`ollama serve`), or set `OPENAI_API_KEY` + `AI_PROVIDER=openai`. If the model server is down, Settings reports `unavailable` and answers fall back honestly to grounded retrieval. The first load of a local CPU model can take a minute; later answers are faster. On 16 GB machines NLLB/Whisper share RAM with Ollama by unloading the idle one automatically, so switching between translation/transcription and AI chat may trigger a cold reload (allow up to 5 minutes for the first call; the UI proxy timeout is 300 s).
 - **Translation/speech says "unavailable":** install the local extra (`.\scripts\setup-local-ai.ps1`) or configure a provider. The app deliberately does **not** fake translations.
 - **First transcription/translation is slow:** the local model downloads once; subsequent requests are offline. Pre-download with `scripts/setup-local-ai.ps1`.
 - **You see "Failed to fetch" or a server error:** start with `scripts\start.ps1` and read `storage\logs\backend.err.log` / `frontend.err.log`. The browser hides a 500 behind "Failed to fetch" only when the backend is unreachable; server errors now show their message. Slow first-time model loading no longer blocks other requests.
 - **Password-reset email not received:** `EMAIL_DELIVERY=outbox` writes files to `storage/outbox`; set `EMAIL_DELIVERY=smtp` + SMTP credentials for real delivery.
-- **Frontend can't reach backend:** `NEXT_PUBLIC_API_URL=http://localhost:8000`; backend CORS `BACKEND_CORS_ORIGINS`.
+- **Frontend can't reach backend:** the browser uses same-origin `/api/v1`, proxied by Next.js to `BACKEND_INTERNAL_URL` (default `http://127.0.0.1:8000`). Confirm the backend is running, then restart the frontend after changing `next.config.js`/env. If you explicitly set `NEXT_PUBLIC_API_URL` for a different host, configure `BACKEND_CORS_ORIGINS` too. Calling the backend directly from a phone requires binding/proxying it, which the default same-origin proxy avoids.
+- **Emergency QR opens localhost / shows nothing / phone cannot connect:** the identity page now encodes a LAN/tunnel address, not localhost. Keep frontend and backend running, run `.\scripts\allow-lan-firewall.ps1` from an Administrator PowerShell (allows inbound TCP 3000 from the local subnet only), and ensure the phone is on the same Wi-Fi (guest/office Wi-Fi may isolate clients). For other networks use a tunnel and set `PUBLIC_BASE_URL=https://...` in `.env`, then restart the backend. A per-browser override is under **Identity -> Phone cannot open the QR?**. Check the current address in **Settings > Phone / QR links** or `GET /api/v1/system/capabilities` (`public_url`).
 - **Long paths:** keep project short path; enable Windows long paths.
 - **OneDrive sync:** if odd issues, move project to a non-synced folder (e.g. `C:\Projects\LIFEKEY`). If `next dev` stops with `EINVAL ... readlink ...\.next\package.json` (OneDrive placeholder files), delete `frontend\.next` (`Remove-Item -Recurse -Force frontend\.next`) and start the frontend again.
 
@@ -327,7 +362,7 @@ LIFEKEY/
 
 ## Known limitations
 
-Real local OCR, speech-to-text and translation work offline after a one-time model download; **ABDM/ABHA remains a clearly-labelled synthetic sandbox** because real ABDM needs NHA HIU/HIP registration, credentials, callbacks and FHIR encryption. No real clinical validation; no real lab/email provider without credentials; no real-time multi-server collab; in-memory rate limit by default; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
+Real local OCR, speech-to-text and translation work offline after a one-time model download; self-hosted generative answers work via Ollama/OpenAI-compatible `local_llm` and are honestly reported reachable/unavailable. **ABDM/ABHA remains a clearly-labelled synthetic sandbox by default** because real ABDM needs NHA HIU/HIP registration, credentials, callbacks and FHIR encryption; even configured credentials are not claimed verified. Email delivery remains a local outbox until real SMTP credentials are supplied; the synthetic `demo` lab provider is not connected to any lab (manual lab records/uploads are real). Phone QR access requires same-Wi-Fi reachability (firewall rule + no client isolation) or a tunnel/public URL; `localhost` is never usable from a phone. No real clinical validation; no real-time multi-server collab; in-memory rate limit by default; optional Redis/Celery not required; PDF summaries simple; not regulatory compliant. See `docs/`. 
 
 
 

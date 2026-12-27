@@ -11,8 +11,11 @@ NO medical diagnosis or prescribing. Answers are grounded in retrieved evidence.
 """
 from __future__ import annotations
 
+import gc
 import json
+import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from app.core.config import settings
 
@@ -48,19 +51,122 @@ def provider_name() -> str:
     return p
 
 
+def _local_llm_is_local() -> bool:
+    host = (urlparse(settings.LOCAL_LLM_BASE_URL).hostname or "").lower()
+    return host in {"127.0.0.1", "localhost", "::1"}
+
+
+def available_memory_mb() -> int | None:
+    """Best-effort available physical+commit memory in MiB (None if unknown)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            class _MemoryStatusEx(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", wintypes.DWORD),
+                    ("dwMemoryLoad", wintypes.DWORD),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            status = _MemoryStatusEx()
+            status.dwLength = ctypes.sizeof(status)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                # A large allocation needs both physical RAM and commit charge.
+                return int(min(status.ullAvailPhys, status.ullAvailPageFile) // (1024 * 1024))
+        else:
+            with open("/proc/meminfo", encoding="ascii") as fh:
+                for line in fh:
+                    if line.startswith("MemAvailable:"):
+                        return int(line.split()[1]) // 1024
+    except Exception:
+        return None
+    return None
+
+
+def release_local_llm() -> bool:
+    """Ask a local Ollama server to unload its model immediately (keep_alive=0).
+
+    Only acts on loopback Ollama endpoints so cloud/custom OpenAI-compatible
+    servers are never poked. Returns True if the unload request succeeded.
+    """
+    if settings.AI_PROVIDER.strip().lower() != "local_llm" or not settings.LOCAL_LLM_BASE_URL:
+        return False
+    if not _local_llm_is_local():
+        return False
+    base = settings.LOCAL_LLM_BASE_URL.rstrip("/")
+    root = base[:-3] if base.endswith("/v1") else base
+    try:
+        import httpx
+
+        resp = httpx.post(
+            root + "/api/generate",
+            json={"model": settings.LOCAL_LLM_MODEL, "keep_alive": 0},
+            timeout=10.0,
+        )
+        if resp.status_code == 200:
+            gc.collect()
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def ensure_local_llm_memory(required_mb: int) -> bool:
+    """Free RAM for NLLB/Whisper by unloading a loopback Ollama model when low."""
+    if settings.AI_PROVIDER.strip().lower() != "local_llm":
+        return False
+    available = available_memory_mb()
+    if available is not None and available >= required_mb:
+        return False
+    return release_local_llm()
+
+
+def release_other_local_models() -> None:
+    """Drop cached NLLB/Whisper models so a local LLM can load on 16 GB hosts."""
+    try:
+        from app.speech.translation import release_nllb
+
+        release_nllb()
+    except Exception:
+        pass
+    try:
+        from app.speech.speech_providers import release_whisper_model
+
+        release_whisper_model()
+    except Exception:
+        pass
+    gc.collect()
+
+
 def generate_answer(question: str, context: str, system: str = SYSTEM_PROMPT) -> LLMResult:
     """Generate a grounded answer. Falls back to deterministic local mode."""
     p = provider_name()
     if p == "openai":
         return _openai(question, context, system, base_url=settings.OPENAI_BASE_URL, api_key=settings.OPENAI_API_KEY, model=settings.OPENAI_MODEL)
     if p == "local_llm":
-        return _openai(question, context, system, base_url=settings.LOCAL_LLM_BASE_URL, api_key="local", model=settings.LOCAL_LLM_MODEL)
+        # Local CPU models (e.g. Ollama llama3 8B) can take a while to load/warm the first time.
+        # On memory-tight machines free cached NLLB/Whisper models first; otherwise
+        # Ollama can fail with "unable to allocate CPU_REPACK buffer".
+        available = available_memory_mb()
+        if available is None or available < 6500:
+            release_other_local_models()
+        return _openai(question, context, system, base_url=settings.LOCAL_LLM_BASE_URL, api_key="local",
+                       model=settings.LOCAL_LLM_MODEL, timeout=300.0)
     if p == "anthropic":
         return _anthropic(question, context, system)
     return LLMResult(text=_local_grounded_answer(question, context), provider="local_fallback", grounded=True)
 
 
-def _openai(question: str, context: str, system: str, *, base_url: str, api_key: str, model: str) -> LLMResult:
+def _openai(question: str, context: str, system: str, *, base_url: str, api_key: str, model: str,
+            timeout: float = 60.0) -> LLMResult:
     import httpx
 
     user = f"EVIDENCE FROM PATIENT'S RECORDS:\n{context}\n\nQUESTION: {question}"
@@ -72,8 +178,9 @@ def _openai(question: str, context: str, system: str, *, base_url: str, api_key:
                 "model": model,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "temperature": 0.1,
+                "max_tokens": 900,
             },
-            timeout=60.0,
+            timeout=timeout,
         )
         resp.raise_for_status()
         data = resp.json()

@@ -37,6 +37,7 @@ function Settings() {
     ["ABDM / ABHA", caps.abdm],
     ["Laboratory", caps.laboratory],
     ["File storage", caps.storage],
+    ["Phone / QR links", caps.public_url],
   ] : [];
 
   return (

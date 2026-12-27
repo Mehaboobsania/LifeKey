@@ -49,6 +49,24 @@ def _fernet():
         raise ValueError("STORAGE_ENCRYPTION_KEY is set but invalid; expected a Fernet key. Generate with Fernet.generate_key().") from exc
 
 
+def storage_encryption_status() -> dict:
+    """Honest at-rest encryption state: configured, valid, enabled.
+
+    A non-empty but malformed key is reported as invalid (uploads would fail)
+    instead of pretending encryption works.
+    """
+    key = settings.STORAGE_ENCRYPTION_KEY
+    if not key or not str(key).strip():
+        return {"configured": False, "valid": False, "enabled": False}
+    try:
+        from cryptography.fernet import Fernet
+
+        Fernet(str(key).encode("utf-8"))
+        return {"configured": True, "valid": True, "enabled": True}
+    except Exception:
+        return {"configured": True, "valid": False, "enabled": False}
+
+
 def storage_root() -> Path:
     root = Path(settings.STORAGE_DIR)
     root.mkdir(parents=True, exist_ok=True)
