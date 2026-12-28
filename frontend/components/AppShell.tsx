@@ -60,7 +60,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ))}
           </ul>
         </nav>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          {children}
+          <footer className="mt-8 border-t border-lavender-100 pt-4 text-xs text-slate-500">
+            LIFEKEY is a personal medical memory — <strong>not an ABDM/ABHA portal</strong>.{" "}
+            <Link href="/why-lifekey" className="text-lavender-600 underline">See how LIFEKEY is different →</Link>
+          </footer>
+        </main>
       </div>
       <nav aria-label="Mobile" className="sticky bottom-0 flex gap-1 overflow-x-auto border-t border-lavender-100 bg-white p-2 md:hidden">
         {nav.slice(0, 8).map(([label, href]) => (

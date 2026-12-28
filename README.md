@@ -1,8 +1,34 @@
 # LIFEKEY
 
-**Patient-owned, AI-powered lifelong medical memory platform.** Collects, processes, organises, validates and connects a person's medical history; enables authorised healthcare professionals, family members and caregivers under patient-controlled permissions; multilingual consultation assistant; emergency access; provenance + conflict resolution; interoperable (FHIR / ABDM-sandbox).
+**Patient-owned, AI-powered lifelong medical memory — built from the records you already have. Not an ABDM/ABHA portal.** Collects, processes, organises, validates and connects a person's medical history; enables authorised healthcare professionals, family members and caregivers under patient-controlled permissions; multilingual consultation assistant; emergency access; provenance + conflict resolution; portable exports (JSON/CSV/PDF/FHIR) with an optional, clearly-labelled ABDM sandbox connector.
 
 > ⚠️ **LIFEKEY is a demonstration / educational application.** It is **NOT medical advice, NOT a medical device, and NOT regulatory-compliant out of the box.** All bundled data is **synthetic**. No real patient data. "Not documented" ≠ "does not exist". Nothing is claimed verified unless a human/provider verified it.
+
+---
+
+## LIFEKEY vs ABDM / ABHA — what is different
+
+**ABDM/ABHA is national health infrastructure; LIFEKEY is a personal medical-memory layer.** Ayushman Bharat Digital Mission (ABDM) is India's government-led digital health ecosystem, operated by the National Health Authority (NHA). ABHA is the health account/ID within it. The ecosystem provides ABHA numbers/addresses, registries for facilities and health professionals, consent management and consent-based, interoperable record exchange between participating providers. It is built for the health system to connect — its value grows as hospitals, labs and clinics participate.
+
+**LIFEKEY is deliberately not an ABDM/ABHA portal, registry, HIU/HIP or ABHA issuer.** It is a patient-owned application that starts with the records a person already holds — a phone photo of a paper prescription, a PDF from a local lab, a discharge summary from any hospital — and turns them into a verified, understandable personal memory that works every day.
+
+| | ABDM / ABHA ecosystem | LIFEKEY |
+|---|---|---|
+| **Core purpose** | National digital health infrastructure: health IDs, registries, consent management and record exchange across participating providers. | A personal medical memory and action layer for one person/family: collect, verify, understand, share and use your own records. |
+| **Starting point** | Records created or shared by ABDM-registered hospitals, labs and doctors through consent-based exchange. | Any PDF, photo or typed record the patient already has — even from a provider that is not digitally connected. No ABHA number or hospital login required. |
+| **Identity** | ABHA number / ABHA address under ABDM. | LIFEKEY patient code (e.g. `LK-…`) + secure emergency QR. No ABHA needed. |
+| **Record quality** | Exchange of source records across the ecosystem. | Provenance on every fact, verification status, duplicate detection, a conflict queue and patient confirmation — originals are never silently overwritten. |
+| **Everyday use** | Link, discover and exchange records between participating systems. | Grounded Q&A with citations, multilingual consultation support, appointment-prep briefs, patient-language visit summaries, family/caregiver sharing with expiry and revocation, audit receipts. |
+| **Emergency** | Provider-facing exchange and consent, not a bystander-friendly personal emergency flow. | Patient-controlled public snapshot on QR scan (no PIN), fuller profile with PIN or signed-in professional + reason, printable offline emergency card, views logged and notified. |
+| **Relationship** | The national health ecosystem. | A complement, not a replacement. Works with **no ABDM at all**. FHIR export and an optional ABDM adapter are bridge points; the default adapter is a synthetic sandbox mock and **not real ABDM connectivity**. |
+
+**What this means in the product:**
+- LIFEKEY does **not** issue ABHA numbers or ABHA addresses, and is **not** a government registry or national record-exchange portal.
+- Every core workflow works from the patient's own uploads: smart scan, review, timeline, memory integrity, cited Q&A, appointment prep, sharing, emergency QR.
+- ABDM/ABHA appears only as an **optional connector**, clearly labelled demo-only — never as the product's identity or a prerequisite.
+- The landing page and `/why-lifekey` explain this difference to users; the in-app footer, upload page and Settings repeat it.
+
+> **Honest status:** real ABDM/ABHA connectivity is **not** implemented in this build. It would require NHA HIU/HIP registration, credentials, callback endpoints and FHIR encryption. The bundled `ABDM_PROVIDER=sandbox_mock` returns synthetic demo data only. See [Integrations](#integrations-honest) and [Known limitations](#known-limitations).
 
 ---
 
@@ -234,11 +260,11 @@ Everything below runs on your machine. First model download needs internet; afte
 **Consultation Memory Mode (plain-language draft):** "Generate draft summary" writes the summary in **simple words in the patient's consultation language** (Telugu, Hindi, Urdu, Tamil, Kannada, Malayalam, Bengali, English) using the patient's own words and the stored translation of the doctor's statements. Headings and the "not a diagnosis" note are localised; an English version is available for clinicians/sharing, and the raw structured JSON is hidden under a collapsible "Technical details" section for developers. Nothing is stored in medical memory until the patient confirms; an optional correction note is saved with it.
 
 ## Integrations (honest)
-- **ABDM/ABHA:** `ABDM_PROVIDER=sandbox_mock` default = **synthetic sandbox mock; NOT real ABDM connectivity**. Consent-based discovery + FHIR-compatible structures. Real adapter `abdm_sandbox`/`abdm_production` requires `ABDM_CLIENT_ID/SECRET` + live env; honest error otherwise.
+- **ABDM/ABHA (optional connector, not the core):** `ABDM_PROVIDER=sandbox_mock` default = **synthetic sandbox mock; NOT real ABDM connectivity**. No LIFEKEY feature requires ABDM/ABHA. Consent-based discovery + FHIR-compatible structures are adapter seams. Real adapter `abdm_sandbox`/`abdm_production` requires `ABDM_CLIENT_ID/SECRET` + live env; honest error otherwise, and even configured credentials are not claimed verified.
 - **Email-to-LIFEKEY:** local import (`.pdf/.jpg/.png` attachments); `EmailProvider` adapter; **no Gmail access without credentials + authorisation**.
 - **Hospital portal import:** import downloaded docs; **no scraping / no auth bypass**.
 - **Diagnostic lab:** `LabProvider` interface; `demo` synthetic provider; `custom` authorised API adapter.
-- **Doctor Quick Share;** **FHIR export;** **ABDM consent.**
+- **Doctor Quick Share;** **FHIR export;** optional demo **ABDM consent** endpoint (synthetic only, not real ABDM).
 
 ---
 
@@ -296,7 +322,8 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Notifications + audit history | ✅ |
 | Export JSON/CSV/FHIR/PDF + deletion request | ✅ |
 | Email ingestion adapter + local import | ✅ adapter + local mode |
-| ABDM/ABHA adapter + FHIR + sandbox mock | ✅ adapter; **not real ABDM** |
+| Optional ABDM/ABHA adapter seam + FHIR export + sandbox mock | ✅ optional connector seam; **not real ABDM, not required** |
+| Patient-owned positioning (vs ABDM/ABHA portal) | ✅ landing + `/why-lifekey` + in-app/connector labels |
 | Diagnostic lab adapter + synthetic demo | ✅ adapter |
 | Background jobs (Redis/Celery-compatible) | ⚙️ optional; inline by default |
 | S3 object storage adapter | ⚙️ local default; adapter seam |

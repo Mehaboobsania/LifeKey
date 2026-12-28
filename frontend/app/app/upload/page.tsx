@@ -16,7 +16,7 @@ const SOURCES = [
   ["hospital_portal", "File downloaded from a hospital portal"],
   ["lab", "Lab report"],
   ["patient", "I typed / scanned this myself"],
-  ["abdm", "ABDM / ABHA (demo sandbox only)"],
+  ["abdm", "ABDM / ABHA demo connector (optional — not required)"],
 ];
 
 export default function UploadPage() {
@@ -105,9 +105,9 @@ function Upload() {
       {result && <UploadResult result={result} onReset={() => setResult(null)} />}
 
       <Card className="mt-5 max-w-2xl">
-        <h2 className="font-semibold">Connected health records</h2>
+        <h2 className="font-semibold">Optional connectors — not required for LIFEKEY</h2>
         <p className="mt-1 text-sm text-slate-500">
-          LIFEKEY is not yet connected to real hospitals, laboratories, ABDM/ABHA, or your email inbox. Anything coming through these connectors is clearly labelled demo data, and nothing is presented as a real health record.
+          LIFEKEY is a personal medical memory, not an ABDM/ABHA portal. It works from your own uploads without ABHA, a hospital login or ABDM. These connectors are optional: LIFEKEY is not yet connected to real hospitals, laboratories, ABDM/ABHA or your email inbox, and anything coming through them is clearly labelled demo data.
         </p>
         {!integrations ? (
           <div className="mt-4 flex justify-center p-4"><Spinner /></div>

@@ -34,7 +34,7 @@ function Settings() {
     ["Text-to-speech", caps.tts],
     ["AI answers", caps.ai],
     ["Email delivery", caps.email],
-    ["ABDM / ABHA", caps.abdm],
+    ["ABDM / ABHA (optional connector)", caps.abdm],
     ["Laboratory", caps.laboratory],
     ["File storage", caps.storage],
     ["Phone / QR links", caps.public_url],
@@ -62,11 +62,13 @@ function Settings() {
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Reported live by the backend. &quot;Unavailable&quot; and &quot;demo only&quot; are never presented as real. No secrets are shown.
+            LIFEKEY is a personal medical memory, not an ABDM/ABHA portal: ABDM/ABHA is an optional connector, and core features
+            work from your own uploads without it.
           </p>
           <div className="mt-3 divide-y divide-slate-100">
             {rows.map(([label, value]) => (
               <div key={label} className="flex flex-wrap items-start gap-2 py-2 text-sm">
-                <span className="w-32 shrink-0 font-medium text-slate-700">{label}</span>
+                <span className="w-48 shrink-0 font-medium text-slate-700">{label}</span>
                 <Badge tone={STATUS_TONE[value?.status] || "default"}>{STATUS_LABEL[value?.status] || value?.status || "unknown"}</Badge>
                 <span className="min-w-0 flex-1 text-xs text-slate-600">{value?.detail}</span>
                 {value?.remediation && <span className="w-full text-xs text-amber-700">Fix: {value.remediation}</span>}

@@ -1,5 +1,7 @@
 # Architecture
 
+> **Positioning:** LIFEKEY is a patient-owned personal medical-memory layer, **not an ABDM/ABHA portal, health-ID registry or national record exchange**. It works without ABDM/ABHA. The ABDM adapter is an optional connector seam (synthetic sandbox by default), alongside FHIR export. See the "LIFEKEY vs ABDM / ABHA" section in the README and `/why-lifekey` in the app.
+
 ```
 Next.js (React/TS/Tailwind)  ──HTTPS/REST+WS──>  FastAPI
                                                    │
@@ -22,7 +24,7 @@ Next.js (React/TS/Tailwind)  ──HTTPS/REST+WS──>  FastAPI
 - **ai** — provider abstraction + local deterministic fallback + RAG + embeddings. No fabrication; no diagnosis.
 - **document_processing** — validate, secure store, OCR, classify, extract, confidence.
 - **speech** — language registry, translation, STT/TTS adapters, simulation.
-- **integrations** — ABDM/ABHA (sandbox mock + real adapter), FHIR, diagnostic lab, email.
+- **integrations** — optional ABDM/ABHA connector seam (sandbox mock + unverified real adapter), FHIR export, diagnostic lab, email. None of these are required for the core patient-owned memory, upload, timeline, AI, sharing or emergency flows.
 
 ## Longitudinal memory & knowledge graph
 Typed `medical_events` + typed clinical tables + `knowledge_graph_edges`. PostgreSQL relational modelling (no separate graph DB). Temporal info + source preserved. Medication continuation is NOT inferred from re-prescription.

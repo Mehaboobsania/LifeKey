@@ -66,7 +66,7 @@ const SOURCES: Record<string, string> = {
   email: "Imported from an email attachment",
   hospital_portal: "Imported from a hospital portal",
   lab: "From a diagnostic lab",
-  abdm: "ABDM / ABHA (demo)",
+  abdm: "ABDM / ABHA demo connector (optional)",
   patient: "Reported by the patient",
   doctor: "Added by a doctor",
   demo: "Demo data",
@@ -201,7 +201,7 @@ export function factDetail(f: any): string {
 }
 
 const INTEGRATION_NAMES: Record<string, string> = {
-  abdm: "ABDM / ABHA (national health records)",
+  abdm: "ABDM / ABHA — optional connector (demo only)",
   lab: "Diagnostic laboratory",
   email: "Email import",
 };
