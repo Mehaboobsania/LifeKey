@@ -28,7 +28,8 @@ def access_history(principal: Principal = Depends(get_current_user), db: Session
     events = (db.query(AuditEvent)
               .filter(AuditEvent.patient_id == p.id,
                       AuditEvent.action.in_(["document_viewed", "document_original_viewed", "emergency_profile_viewed",
-                                             "patient_viewed", "timeline_viewed", "emergency_access_granted"]))
+                                             "emergency_public_snapshot_viewed", "patient_viewed", "timeline_viewed",
+                                             "emergency_access_granted"]))
               .order_by(AuditEvent.created_at.desc()).all())
     return [_evt(e) for e in events]
 

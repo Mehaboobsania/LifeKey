@@ -15,8 +15,10 @@ function roleLabel(role: string) {
 }
 
 // Public entry point for emergency access.
-// The page itself shows NO patient data without a logged, time-limited emergency
-// request. Two ways in:
+// Scanning a valid QR shows a basic, patient-controlled public emergency snapshot
+// (allergies, current/recent medicines, conditions, blood group, warnings, contact)
+// even without an account or PIN. Every view is logged and the patient can turn it
+// off. Opening the fuller restricted emergency profile has two ways in:
 //  1) Break-glass (no account): the responder must have the patient's QR link
 //     AND the patient's personal emergency PIN, plus their name, a reason and an
 //     explicit attestation. Wrong PINs are counted and temporarily lock PIN access.
@@ -31,6 +33,8 @@ export default function EmergencyPortal() {
   const [resolved, setResolved] = useState<any>(null);
   const [autoResolving, setAutoResolving] = useState(false);
   const [profile, setProfile] = useState<any>(null);
+  const [snapshot, setSnapshot] = useState<any>(null);
+  const [snapshotErr, setSnapshotErr] = useState("");
   const [err, setErr] = useState("");
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState("");
@@ -56,19 +60,35 @@ export default function EmergencyPortal() {
   const [lookupBusy, setLookupBusy] = useState(false);
 
   // Allow token from URL ?token= (from scanning the patient's QR code) and
-  // resolve the identity automatically so the responder immediately sees
-  // "QR valid - patient code ..." without pressing Check. Identity only: no
-  // medical data is returned until a verified, reasoned emergency request.
+  // resolve the identity + basic public emergency snapshot automatically so a
+  // bystander immediately sees allergies/medicines/conditions if the patient
+  // enabled the snapshot. The fuller emergency profile still requires a verified,
+  // reasoned, logged emergency request.
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("token");
     if (!t) return;
     setToken(t);
     let alive = true;
     setAutoResolving(true);
-    api.emergencyResolve(t.trim())
-      .then(r => { if (alive) { setResolved(r); setErr(""); } })
-      .catch((ex: any) => { if (alive) setErr(ex.message || "This QR link is invalid, revoked, or has expired."); })
-      .finally(() => { if (alive) setAutoResolving(false); });
+    (async () => {
+      try {
+        const r = await api.emergencyResolve(t.trim());
+        if (!alive) return;
+        setResolved(r); setErr("");
+        if (r.method === "qr") {
+          try {
+            const s = await api.emergencyPublicSnapshot(t.trim());
+            if (alive) { setSnapshot(s); setSnapshotErr(""); }
+          } catch (ex: any) {
+            if (alive) { setSnapshot(null); setSnapshotErr(ex.message || "Could not load the emergency snapshot."); }
+          }
+        }
+      } catch (ex: any) {
+        if (alive) setErr(ex.message || "This QR link is invalid, revoked, or has expired.");
+      } finally {
+        if (alive) setAutoResolving(false);
+      }
+    })();
     return () => { alive = false; };
   }, []);
 
@@ -93,9 +113,15 @@ export default function EmergencyPortal() {
   }
 
   async function resolve() {
-    setErr(""); setResolved(null);
-    try { setResolved(await api.emergencyResolve(token.trim())); }
-    catch (ex: any) { setErr(ex.message); }
+    setErr(""); setResolved(null); setSnapshot(null); setSnapshotErr("");
+    try {
+      const r = await api.emergencyResolve(token.trim());
+      setResolved(r);
+      if (r.method === "qr") {
+        try { setSnapshot(await api.emergencyPublicSnapshot(token.trim())); }
+        catch (ex: any) { setSnapshotErr(ex.message || "Could not load the emergency snapshot."); }
+      }
+    } catch (ex: any) { setErr(ex.message); }
   }
 
   async function onBreakGlass(e: React.FormEvent) {
@@ -145,7 +171,7 @@ export default function EmergencyPortal() {
   }
 
   async function pickLookupPatient(code: string) {
-    setErr(""); setResolved(null); setProfile(null); setToken(code);
+    setErr(""); setResolved(null); setProfile(null); setSnapshot(null); setSnapshotErr(""); setToken(code);
     try { setResolved(await api.emergencyResolve(code)); }
     catch (ex: any) { setErr(ex.message); }
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -155,10 +181,14 @@ export default function EmergencyPortal() {
     return <main className="flex min-h-[60vh] items-center justify-center"><Spinner /></main>;
   }
 
-  // -------- 1. Not signed in: public gate. No patient data is loaded or shown until a valid request. --------
+  // -------- 1. Not signed in: public emergency entry point. --------
+  // A valid QR token shows the patient-controlled basic public snapshot (allergies,
+  // medicines, conditions, blood group, contact). The fuller restricted emergency
+  // profile still requires the emergency PIN (or a signed-in emergency account).
   if (!user) {
     const pinLooksValid = (attest && token.trim().length >= 8 && responderName.trim().length >= 2
       && reason.trim().length >= 3 && /^\d{4,8}$/.test(pin.trim()) && !busy);
+    const fullSessionOpen = Boolean(profile && sessionToken);
     return (
       <main className="mx-auto max-w-2xl px-4 py-10">
         <div className="mb-5">
@@ -166,13 +196,26 @@ export default function EmergencyPortal() {
         </div>
         <h1 className="mb-1 text-2xl font-semibold text-red-700">🚨 LIFEKEY Emergency Access</h1>
         <p className="mb-4 text-sm text-slate-600">
-          For people helping a patient in an emergency. <strong>No patient information is shown until an emergency access request is verified.</strong>{" "}
-          A QR scan alone never grants access. Every emergency view is restricted to the minimum needed, expires after a short time, is recorded in the
-          patient&apos;s audit history, and the patient is notified.
+          For people helping a patient in an emergency. <strong>Scanning a patient&apos;s QR shows a basic emergency snapshot if the patient enabled it</strong>{" "}
+          (allergies, current/recent medicines, conditions, blood group, warnings, emergency contact) — no account or PIN needed, and every view is logged.{" "}
+          Opening the fuller restricted emergency profile requires the patient&apos;s emergency PIN or a signed-in emergency professional account; that
+          session expires after a short time, is recorded in the patient&apos;s audit history, and the patient is notified.
         </p>
         <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <strong>Life-threatening emergency?</strong> Call your local emergency number immediately. LIFEKEY does not replace emergency services.
         </p>
+
+        {!fullSessionOpen && snapshot?.available && snapshot.profile && (
+          <PublicSnapshotCard snapshot={snapshot} />
+        )}
+        {!fullSessionOpen && snapshot && snapshot.available === false && (
+          <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {snapshot.message || "This patient has turned off the public emergency snapshot. Use the emergency PIN or a signed-in emergency professional account."}
+          </p>
+        )}
+        {!fullSessionOpen && snapshotErr && !err && (
+          <p role="status" className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">{snapshotErr}</p>
+        )}
 
         {profile && sessionToken ? (
           <EmergencyProfileCard
@@ -206,14 +249,14 @@ export default function EmergencyPortal() {
                 <form onSubmit={onBreakGlass} className="mt-4 space-y-3">
                   <Field label="Patient QR link, token, or printed patient code">
                     <div className="flex gap-2">
-                      <input className={inputClass} value={token} onChange={e => { setToken(e.target.value); setResolved(null); }}
+                      <input className={inputClass} value={token} onChange={e => { setToken(e.target.value); setResolved(null); setSnapshot(null); setSnapshotErr(""); }}
                         placeholder="Paste the emergency link/token, or type the code on their card (LK-…)" autoComplete="off" required />
                       <Button type="button" variant="ghost" onClick={resolve} disabled={!token.trim()}>Check</Button>
                     </div>
                   </Field>
                   {autoResolving && (
                     <p role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                      Checking QR link...
+                      Checking QR link and loading emergency snapshot...
                     </p>
                   )}
                   {resolved && (
@@ -436,6 +479,52 @@ function EmergencyProfileCard({ profile, expiresAt, err, onReload, onEnd, sessio
       {profile.unresolved_information && <Section title="Unresolved information">{profile.unresolved_information}</Section>}
       <p className="mt-3 text-xs text-slate-500">{profile.not_documented_note}</p>
       <p className="mt-1 text-xs text-slate-500">{profile.connectivity_fallback}</p>
+    </Card>
+  );
+}
+
+function PublicSnapshotCard({ snapshot }: { snapshot: any }) {
+  const p = snapshot.profile || {};
+  return (
+    <Card className="mb-4 border-red-300">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-red-700">🚨 Emergency medical snapshot</h2>
+        <Badge tone="danger">Shown on QR scan</Badge>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">
+        Basic emergency information the patient chose to share with anyone who scans this QR. You do not need an account or PIN to see this snapshot.
+        Every view is logged. It is not the full medical record — verify clinically, and call local emergency services in a life-threatening emergency.
+      </p>
+      <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
+        <p className="font-semibold text-slate-800">{p.name}</p>
+        <p className="text-xs text-slate-500">
+          Patient code {p.patient_code}{p.date_of_birth ? ` · Born ${p.date_of_birth}` : ""}
+        </p>
+      </div>
+      <Section title="⚠ Important warnings">
+        {p.important_warnings?.length ? <ul className="list-disc pl-5">{p.important_warnings.map((w: string, i: number) => <li key={i}>{w}</li>)}</ul> : <p>None documented</p>}
+      </Section>
+      <Section title="Blood group">
+        {p.blood_group || "Not documented"} {p.blood_group ? (p.blood_group_verified ? "(verified)" : "(unverified)") : ""}
+      </Section>
+      <Section title="Allergies & reactions">
+        {p.allergies?.length ? <ul className="list-disc pl-5">{p.allergies.map((a: any, i: number) => <li key={i}>{[a.allergen, a.reaction, a.severity].filter(Boolean).join(" · ")}</li>)}</ul> : <p>Not documented</p>}
+      </Section>
+      <Section title="Current & recent medications">
+        {p.current_and_recent_medications?.length ? <ul className="list-disc pl-5">{p.current_and_recent_medications.map((m: any, i: number) => <li key={i}>{[m.name, m.dosage, m.frequency, m.status ? `[${m.status}]` : ""].filter(Boolean).join(" ")}</li>)}</ul> : <p>Not documented</p>}
+      </Section>
+      <Section title="Documented conditions">
+        {p.documented_conditions?.length ? <ul className="list-disc pl-5">{p.documented_conditions.map((c: any, i: number) => <li key={i}>{[c.name, c.status ? `(${c.status})` : ""].filter(Boolean).join(" ")}</li>)}</ul> : <p>Not documented</p>}
+      </Section>
+      <Section title="Previous surgeries">
+        {p.previous_surgeries?.length ? <ul className="list-disc pl-5">{p.previous_surgeries.map((s: any, i: number) => <li key={i}>{[s.title, s.date ? `(${s.date})` : ""].filter(Boolean).join(" ")}</li>)}</ul> : <p>Not documented</p>}
+      </Section>
+      <Section title="Emergency contacts">
+        {p.emergency_contacts?.length ? <ul className="list-disc pl-5">{p.emergency_contacts.map((c: any, i: number) => <li key={i}>{[c.name, c.phone, c.relation ? `(${c.relation})` : ""].filter(Boolean).join(" ")}</li>)}</ul> : <p>Not documented</p>}
+      </Section>
+      {p.unresolved_information && <Section title="Unresolved information">{p.unresolved_information}</Section>}
+      <p className="mt-3 text-xs text-slate-500">{p.not_documented_note}</p>
+      <p className="mt-1 text-xs text-slate-500">{snapshot.note}</p>
     </Card>
   );
 }

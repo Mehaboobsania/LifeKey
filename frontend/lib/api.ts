@@ -114,6 +114,9 @@ export const api = {
   acceptCaregiver: (id: string) => req(`/caregivers/${id}/accept`, { method: "POST" }),
   // emergency
   emergencyResolve: (token: string) => req(`/emergency/resolve${qs({ token })}`),
+  emergencyPublicSnapshot: (token: string) => req(`/emergency/public-snapshot${qs({ token })}`),
+  emergencyPublicSnapshotStatus: () => req("/emergency/public-snapshot/status"),
+  emergencySetPublicSnapshot: (enabled: boolean) => req("/emergency/public-snapshot", { method: "POST", body: JSON.stringify({ enabled }) }),
   emergencyLookup: (q: string, dob: string = "") => req(`/emergency/lookup${qs(dob ? { q, dob } : { q })}`),
   emergencyCardUrl: () => `${API_URL}${API_PREFIX}/emergency/card`,
   emergencyRequestAccess: (body: any) => req("/emergency/request-access", { method: "POST", body: JSON.stringify(body) }),

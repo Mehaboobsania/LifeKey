@@ -17,6 +17,10 @@ function PatientEmergency() {
   const [pinStatus, setPinStatus] = useState<any>(null);
   const [pinInput, setPinInput] = useState(""); const [pinBusy, setPinBusy] = useState(false);
   const [pinMsg, setPinMsg] = useState(""); const [pinErr, setPinErr] = useState("");
+  // Public emergency snapshot shared with anyone who scans the QR (patient-controlled)
+  const [snapshotStatus, setSnapshotStatus] = useState<any>(null);
+  const [snapshotBusy, setSnapshotBusy] = useState(false);
+  const [snapshotMsg, setSnapshotMsg] = useState(""); const [snapshotErr, setSnapshotErr] = useState("");
   const [cardMsg, setCardMsg] = useState(""); const [cardErr, setCardErr] = useState("");
   const [qrErr, setQrErr] = useState("");
 
@@ -33,6 +37,7 @@ function PatientEmergency() {
     setSessions(await api.emergencySessions().catch(() => []));
     setPreview(await api.emergencyPreview().catch(() => null));
     setPinStatus(await api.emergencyPinStatus().catch(() => null));
+    setSnapshotStatus(await api.emergencyPublicSnapshotStatus().catch(() => null));
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
@@ -55,6 +60,16 @@ function PatientEmergency() {
     finally { setPinBusy(false); }
   }
 
+  async function togglePublicSnapshot(enabled: boolean) {
+    setSnapshotMsg(""); setSnapshotErr(""); setSnapshotBusy(true);
+    try {
+      const r = await api.emergencySetPublicSnapshot(enabled);
+      setSnapshotMsg(r.note || "Public emergency snapshot setting saved.");
+      await reload();
+    } catch (ex: any) { setSnapshotErr(ex.message || "Could not update the public emergency snapshot setting."); }
+    finally { setSnapshotBusy(false); }
+  }
+
   async function downloadCard() {
     setCardMsg(""); setCardErr("");
     try {
@@ -72,7 +87,7 @@ function PatientEmergency() {
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="font-semibold">Your emergency QR</h2>
-          <p className="mt-1 text-xs text-slate-500">Contains only a secure identifier URL — never raw medical data, passwords, or personal info. For a responder <strong>without</strong> a LIFEKEY account, you can also set an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every access request still needs a reason and is logged.</p>
+          <p className="mt-1 text-xs text-slate-500">The QR image contains only a secure identifier URL — never raw medical data, passwords, or personal info. If <strong>public emergency snapshot</strong> is on (below), anyone who scans this QR sees basic emergency info (allergies, current/recent medicines, conditions, blood group, emergency contact) without a PIN; every view is logged. For the fuller restricted profile, a responder <strong>without</strong> a LIFEKEY account sets an <strong>emergency PIN</strong> (below): they need your QR <em>and</em> that PIN. Every access request needs a reason and is logged.</p>
           {img
             ? <img src={img} alt="Emergency access QR code" className="my-3 h-56 w-56 rounded-lg border border-lavender-100 bg-white p-2" />
             : qrErr
@@ -101,7 +116,7 @@ function PatientEmergency() {
 
         <Card>
           <h2 className="font-semibold">What an authorised responder will see</h2>
-          <p className="mt-1 text-xs text-slate-500">Restricted, minimum-necessary profile. A responder must either be signed in as an emergency professional or use your QR + emergency PIN, enter a reason, and every view is logged and expires after a short time.</p>
+          <p className="mt-1 text-xs text-slate-500">Restricted, minimum-necessary profile. A responder must either be signed in as an emergency professional or use your QR + emergency PIN, enter a reason, and every view is logged and expires after a short time. If you enable the public emergency snapshot, a smaller subset of these fields is shown to anyone who scans your QR and is logged too.</p>
           {!preview ? <div className="flex justify-center p-4"><Spinner /></div> : (
             <div className="mt-3 space-y-3 text-sm">
               <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
@@ -122,6 +137,37 @@ function PatientEmergency() {
       </div>
 
       <Card className="mt-4">
+        <h2 className="font-semibold">Public emergency snapshot — basic info for anyone who scans your QR</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          If a bystander or responder finds you unconscious and scans your QR, they may not know you or your PIN. When this is <strong>ON</strong>,
+          the QR opens a basic emergency snapshot for anyone: your name, blood group, allergies, current &amp; recent medicines, conditions, previous
+          surgeries, emergency contact and warnings. It never includes documents, lab results, appointments or your full history. Every view is
+          logged in your audit history. The QR image itself still contains no medical data.
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Turn this <strong>OFF</strong> if you want scanning your QR to show nothing until the emergency PIN or a signed-in emergency professional is used.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {!snapshotStatus ? <Spinner /> : (
+            <>
+              <p className="text-sm">
+                Status:{" "}
+                {snapshotStatus.enabled
+                  ? <span className="font-medium text-emerald-700">Public emergency snapshot is ON</span>
+                  : <span className="font-medium text-slate-600">Public emergency snapshot is OFF</span>}
+              </p>
+              <Button type="button" variant={snapshotStatus.enabled ? "danger" : "primary"} disabled={snapshotBusy}
+                onClick={() => togglePublicSnapshot(!snapshotStatus.enabled)}>
+                {snapshotBusy ? "Saving…" : snapshotStatus.enabled ? "Turn public snapshot OFF" : "Turn public snapshot ON"}
+              </Button>
+            </>
+          )}
+        </div>
+        {snapshotMsg && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{snapshotMsg}</p>}
+        {snapshotErr && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{snapshotErr}</p>}
+      </Card>
+
+      <Card className="mt-4">
         <h2 className="font-semibold">Emergency PIN — for responders who don&apos;t have a LIFEKEY account</h2>
         <p className="mt-1 text-xs text-slate-500">
           In an emergency, a bystander, paramedic or a clinician at another hospital may not have a LIFEKEY login.
@@ -131,7 +177,7 @@ function PatientEmergency() {
         <ul className="mt-2 list-disc pl-5 text-xs text-slate-500">
           <li>Every attempt is logged in your audit history; 5 wrong PIN tries lock PIN access for 15 minutes.</li>
           <li>When the PIN is used, you are notified and can revoke that session immediately (below).</li>
-          <li>You can change or remove the PIN at any time. Without a PIN, only signed-in emergency professionals can request access.</li>
+          <li>You can change or remove the PIN at any time. Without a PIN, only signed-in emergency professionals can open the fuller restricted profile (the public snapshot is controlled separately above).</li>
           <li>Share the PIN only with people you trust, and never post it publicly. Avoid easy PINs like 0000, 1111 or 1234.</li>
         </ul>
         <div className="mt-3">

@@ -101,8 +101,9 @@ function Identity() {
           <h2 className="font-semibold">Emergency QR code</h2>
           <p className="text-xs text-slate-500">
             Scan this with a phone camera to open the emergency page. The QR contains only a secure identifier link — never medical data.
-            A responder still needs your emergency PIN (or a signed-in emergency professional account) and a reason before seeing anything;
-            every access request is logged and notifies you.
+            If you leave the patient-controlled <strong>public emergency snapshot</strong> on (see Emergency access), anyone who scans it sees basic
+            emergency info (allergies, medicines, conditions, blood group, contact) and every view is logged. The fuller restricted profile still
+            needs your emergency PIN (or a signed-in emergency professional account) and a reason; every access request is logged and notifies you.
           </p>
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             {qrImg ? (

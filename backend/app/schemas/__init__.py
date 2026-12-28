@@ -259,6 +259,10 @@ class EmergencyPinSet(BaseModel):
     pin: str = Field(min_length=4, max_length=8, pattern=r"^\d{4,8}$")
 
 
+class EmergencyPublicSnapshotToggle(BaseModel):
+    enabled: bool
+
+
 class EmergencySessionOut(BaseModel):
     session_token: str
     expires_at: datetime

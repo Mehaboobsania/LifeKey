@@ -1,6 +1,8 @@
 """Emergency access system endpoints."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
@@ -11,20 +13,29 @@ from app.core.db import get_db
 from app.core.ratelimit import client_ip
 from app.core.rbac import Principal, active_emergency_session
 from app.models import ROLE_ADMIN, ROLE_DOCTOR, ROLE_EMERGENCY, EmergencyAccessSession, PatientProfile, QRIdentity
-from app.schemas import EmergencyBreakGlassRequest, EmergencyPinSet, EmergencyRequestAccess, EmergencySessionOut
+from app.schemas import (
+    EmergencyBreakGlassRequest,
+    EmergencyPinSet,
+    EmergencyPublicSnapshotToggle,
+    EmergencyRequestAccess,
+    EmergencySessionOut,
+)
 from app.services.emergency import (
     EmergencyPinIncorrect,
     EmergencyPinLocked,
     EmergencyPinNotEnabled,
     as_utc,
     build_emergency_profile,
+    build_public_emergency_snapshot,
     clear_emergency_pin,
+    emergency_policy_for,
     find_patients_for_emergency,
     request_emergency_access,
     request_emergency_access_with_pin,
     resolve_subject,
     revoke_emergency_session,
     set_emergency_pin,
+    set_public_snapshot_enabled,
 )
 
 router = APIRouter(prefix="/emergency", tags=["emergency"])
@@ -42,15 +53,61 @@ def resolve(token: str, request: Request, db: Session = Depends(get_db), _rl=Dep
     patient, method, _qr_id = resolve_subject(db, token)
     if not patient:
         raise HTTPException(status_code=404, detail="Invalid, revoked, or expired QR link, or unknown patient code.")
+    public_snapshot = bool(emergency_policy_for(patient).get("show_public_snapshot", True))
     return {
         "resolved": True,
         "method": method,
         "patient_code": patient.patient_code,
         "pin_enabled": bool(patient.emergency_pin_hash),
-        "message": "Emergency identity resolved. Access to medical information requires a logged emergency-access request: either a signed-in emergency professional, or the patient's emergency PIN.",
+        "public_snapshot_available": public_snapshot,
+        "message": (
+            "Emergency identity resolved. If the patient enabled it, a basic public emergency snapshot is shown separately. "
+            "Opening the restricted emergency profile requires a logged emergency-access request: either a signed-in "
+            "emergency professional, or the patient's emergency PIN."
+        ),
         "requires_authentication": True,
         "requires_reason": True,
-        "note": "Knowing a QR link or patient code does not prove you are a clinician or grant access on its own.",
+        "note": "Knowing a QR link or patient code does not prove you are a clinician or grant full-record access on its own.",
+    }
+
+
+@router.get("/public-snapshot", dependencies=[Depends(emergency_rate_limit)])
+def public_emergency_snapshot(token: str, request: Request, db: Session = Depends(get_db)):
+    """Basic emergency information for anyone who scans the patient's active QR.
+
+    Accepted ONLY with the high-entropy QR token (never the printed patient code).
+    The patient controls this with emergency_policy.show_public_snapshot (on by
+    default) and can turn it off at any time. The QR image itself still contains no
+    medical data. Every view is recorded in the patient's audit log. This snapshot is
+    deliberately narrower than the PIN/professional emergency profile: no documents,
+    no full history, no laboratory results and no appointments.
+    """
+    patient, method, _qr_id = resolve_subject(db, token)
+    if not patient or method != "qr":
+        raise HTTPException(status_code=404, detail="Invalid, revoked, or expired QR link.")
+    if not emergency_policy_for(patient).get("show_public_snapshot", True):
+        return {
+            "available": False,
+            "patient_code": patient.patient_code,
+            "message": (
+                "This patient has turned off the public emergency snapshot. Use the patient's emergency PIN or a "
+                "signed-in emergency professional account, or call local emergency services."
+            ),
+        }
+    profile = build_public_emergency_snapshot(db, patient)
+    record_audit(db, "emergency_public_snapshot_viewed", resource_type="patient_profile", resource_id=patient.id,
+                 patient_id=patient.id, ip_address=client_ip(request), user_agent=request.headers.get("user-agent", ""),
+                 metadata={"method": method, "scope": "public_snapshot"})
+    db.commit()
+    return {
+        "available": True,
+        "profile": profile,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "note": (
+            "Basic emergency snapshot shared because this patient enabled it for anyone who scans their QR. "
+            "This view is logged. It is not the full record; verify clinically. In a life-threatening emergency "
+            "call local emergency services."
+        ),
     }
 
 
@@ -176,6 +233,32 @@ def my_emergency_pin_status(principal: Principal = Depends(get_current_user), db
         "locked": locked_active,
         "locked_until": locked.isoformat() if locked_active and locked else None,
         "failed_attempts": p.emergency_pin_failures or 0,
+    }
+
+
+@router.get("/public-snapshot/status")
+def my_public_snapshot_status(principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Patient checks whether anyone scanning their QR sees the basic emergency snapshot."""
+    p = patient_for_user(db, principal.user)
+    return {
+        "enabled": bool(emergency_policy_for(p).get("show_public_snapshot", True)),
+        "note": "When ON, anyone who scans your active QR can see basic emergency information (allergies, medicines, conditions, blood group, emergency contact and warnings) without a PIN. Every view is logged. Turn OFF to require the emergency PIN or a signed-in emergency professional.",
+    }
+
+
+@router.post("/public-snapshot")
+def set_my_public_snapshot(payload: EmergencyPublicSnapshotToggle, principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Patient turns the public QR emergency snapshot on or off."""
+    p = patient_for_user(db, principal.user)
+    enabled = set_public_snapshot_enabled(db, p, payload.enabled, actor=principal.user)
+    db.commit()
+    return {
+        "enabled": enabled,
+        "note": (
+            "Public emergency snapshot is ON. Anyone who scans your QR can see basic emergency information without a PIN; every view is logged."
+            if enabled else
+            "Public emergency snapshot is OFF. Scanning your QR now shows no medical information until the emergency PIN or a signed-in emergency professional is used."
+        ),
     }
 
 

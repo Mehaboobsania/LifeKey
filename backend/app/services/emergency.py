@@ -1,11 +1,13 @@
 """Emergency access system.
 
-QR -> resolve identity -> authenticate/verify emergency professional ->
+QR -> resolve identity -> optional patient-controlled public emergency snapshot
+(basic minimum-necessary info shared with anyone who scans the QR; logged) ->
+authenticate/verify emergency professional or emergency PIN ->
 request access + reason -> apply emergency permissions -> restricted profile ->
 log + notify -> time-limited session -> expiry + revocation.
 
-A QR scan alone NEVER proves someone is a doctor and NEVER grants access.
-QR contains only a secure identifier/URL, never raw medical data.
+A QR scan alone NEVER proves someone is a doctor and NEVER grants full-record access.
+The QR itself contains only a secure identifier/URL, never raw medical data.
 """
 from __future__ import annotations
 
@@ -68,7 +70,31 @@ DEFAULT_EMERGENCY_POLICY = {
     "show_emergency_contacts": True,
     "show_relevant_history": True,
     "show_warnings": True,
+    # Anyone who scans the QR token (without the emergency PIN) sees the basic
+    # emergency snapshot. The patient can turn this off in /app/emergency.
+    "show_public_snapshot": True,
 }
+
+
+def emergency_policy_for(patient: PatientProfile) -> dict:
+    """Effective emergency-sharing policy: defaults overridden by patient preferences."""
+    prefs = patient.preferences or {}
+    stored = prefs.get("emergency_policy") if isinstance(prefs, dict) else None
+    return {**DEFAULT_EMERGENCY_POLICY, **(stored or {})}
+
+
+def set_public_snapshot_enabled(db: Session, patient: PatientProfile, enabled: bool, *, actor: User | None = None) -> bool:
+    """Patient toggles whether anyone who scans their QR sees the basic emergency snapshot."""
+    prefs = dict(patient.preferences or {})
+    policy = dict(prefs.get("emergency_policy") or {})
+    policy["show_public_snapshot"] = bool(enabled)
+    prefs["emergency_policy"] = policy
+    patient.preferences = prefs
+    db.flush()
+    record_audit(db, "emergency_public_snapshot_enabled" if enabled else "emergency_public_snapshot_disabled",
+                 actor=actor, resource_type="patient_profile", resource_id=patient.id, patient_id=patient.id,
+                 metadata={"show_public_snapshot": bool(enabled)})
+    return bool(enabled)
 
 
 def create_or_regenerate_qr(db: Session, patient: PatientProfile, *, regenerate: bool = False, actor: User | None = None) -> QRIdentity:
@@ -413,7 +439,7 @@ def find_patients_for_emergency(db: Session, query: str, dob: str = "") -> tuple
 
 def build_emergency_profile(db: Session, patient: PatientProfile, policy: dict | None = None) -> dict:
     """Restricted, minimum-necessary emergency profile. No raw documents."""
-    policy = {**DEFAULT_EMERGENCY_POLICY, **((patient.preferences or {}).get("emergency_policy", {})), **(policy or {})}
+    policy = {**emergency_policy_for(patient), **(policy or {})}
     pid = patient.id
 
     allergies = [{"allergen": a.allergen, "reaction": a.reaction, "severity": a.severity}
@@ -476,3 +502,29 @@ def build_emergency_profile(db: Session, patient: PatientProfile, policy: dict |
         "connectivity_fallback": "If this device cannot reach LIFEKEY, use printed emergency info / contact listed emergency contact; verify clinically.",
     }
     return profile
+
+
+def build_public_emergency_snapshot(db: Session, patient: PatientProfile) -> dict:
+    """Basic emergency field shared with anyone who scans the patient's active QR.
+
+    Deliberately narrower than the full emergency session profile: no raw documents,
+    no full timeline/history, no lab results and no appointments. It still honours the
+    patient's emergency policy switches and is only returned while the QR is active.
+    """
+    profile = build_emergency_profile(db, patient)
+    return {
+        "patient_code": profile["patient_code"],
+        "name": profile["name"],
+        "date_of_birth": profile["date_of_birth"],
+        "blood_group": profile["blood_group"],
+        "blood_group_verified": profile["blood_group_verified"],
+        "allergies": profile["allergies"],
+        "current_and_recent_medications": profile["current_and_recent_medications"],
+        "documented_conditions": profile["documented_conditions"],
+        "previous_surgeries": profile["previous_surgeries"],
+        "emergency_contacts": profile["emergency_contacts"],
+        "important_warnings": profile["important_warnings"],
+        "unresolved_information": profile["unresolved_information"],
+        "not_documented_note": profile["not_documented_note"],
+        "connectivity_fallback": profile["connectivity_fallback"],
+    }
