@@ -52,11 +52,23 @@ def test_consent_receipts(client):
 def test_appointment_prep_and_questions(client):
     tok, _ = _patient(client)
     client.post(f"{API}/allergies", headers=auth(tok), json={"allergen": "Penicillin"})
-    p = client.post(f"{API}/briefs/prep", headers=auth(tok), json={"appointment_title": "Annual check", "questions": ["My question"]}).json()
+    r = client.post(f"{API}/briefs/prep", headers=auth(tok), json={"appointment_title": "Annual check", "questions": ["My question"]})
+    assert r.status_code == 201, r.text
+    p = r.json()
     assert p["appointment_title"] == "Annual check"
     assert p["prep_packet"]["documented_allergies"]
     assert "My question" in p["suggested_questions"]
     assert any("missing" in q.lower() or "confirm" in q.lower() for q in p["suggested_questions"])
+    assert p["saved"] is True and p["brief_id"] and p["brief_title"] == "Appointment prep — Annual check"
+    # The generated questions are included in the saved brief (so PDF/Briefs has them).
+    assert "My question" in p["prep_packet"]["patient_questions"]
+
+    # It is listed in Briefs, opens for review, and downloads as a PDF.
+    briefs = client.get(f"{API}/briefs", headers=auth(tok)).json()
+    assert any(b["id"] == p["brief_id"] and b["title"] == "Appointment prep — Annual check" for b in briefs)
+    pdf = client.get(f"{API}/briefs/{p['brief_id']}/pdf", headers=auth(tok))
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content[:4] == b"%PDF"
 
 
 def test_emergency_card_pdf(client):

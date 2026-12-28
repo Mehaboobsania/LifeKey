@@ -148,6 +148,8 @@ export const api = {
   aiConversations: () => req("/ai/conversations"),
   // briefs
   createBrief: (patient_id?: string) => req(`/briefs${patient_id ? `?patient_id=${patient_id}` : ""}`, { method: "POST" }),
+  briefPrep: (body: { appointment_title?: string; questions?: string[] }) =>
+    req("/briefs/prep", { method: "POST", body: JSON.stringify(body) }),
   listBriefs: () => req("/briefs"),
   setShareSelection: (id: string, share_selection: string[]) => req(`/briefs/${id}/share-selection`, { method: "PUT", body: JSON.stringify({ share_selection }) }),
   briefPdfUrl: (id: string) => `${API_URL}${API_PREFIX}/briefs/${id}/pdf`,

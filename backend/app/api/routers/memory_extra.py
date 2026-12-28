@@ -15,6 +15,7 @@ from app.models import (
     AccessToken,
     Conflict,
     ConsentRecord,
+    ContextBrief,
     LaboratoryResult,
     MedicalDocument,
     MedicalEvent,
@@ -128,14 +129,37 @@ class PrepRequest(BaseModel):
     questions: list[str] = []
 
 
-@router.post("/briefs/prep")
+@router.post("/briefs/prep", status_code=201)
 def appointment_prep(payload: PrepRequest, principal: Principal = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Generate AND save an appointment-prep context brief plus suggested questions.
+
+    The saved brief can be reviewed in Briefs, downloaded as PDF, and shared
+    selectively. Nothing is diagnosed or invented: only documented records are used.
+    """
     patient = patient_for_user(db, principal.user)
-    brief = generate_brief(db, patient, patient_questions=payload.questions)
+    title = (payload.appointment_title or "Appointment").strip()[:180] or "Appointment"
     suggested_questions = _suggest_questions(db, patient)
-    return {"appointment_title": payload.appointment_title, "prep_packet": brief,
-            "suggested_questions": payload.questions + suggested_questions,
-            "note": "Prepared from documented records. NOT a diagnosis. Review + select what to share. 'Not documented' != 'no'."}
+    all_questions = [q.strip() for q in payload.questions if q and q.strip()] + suggested_questions
+    content = generate_brief(db, patient, patient_questions=all_questions)
+    brief = ContextBrief(
+        patient_id=patient.id,
+        created_by=principal.user.id,
+        title=f"Appointment prep — {title}"[:255],
+        content=content,
+        status="draft",
+    )
+    db.add(brief)
+    db.commit()
+    db.refresh(brief)
+    return {
+        "appointment_title": title,
+        "prep_packet": brief.content,
+        "suggested_questions": all_questions,
+        "brief_id": brief.id,
+        "brief_title": brief.title,
+        "saved": True,
+        "note": "Prepared from documented records and saved in Briefs. NOT a diagnosis. Review + select what to share. 'Not documented' != 'no'.",
+    }
 
 
 def _suggest_questions(db: Session, patient: PatientProfile) -> list[str]:
