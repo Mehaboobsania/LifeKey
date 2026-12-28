@@ -1,7 +1,8 @@
 // Build phone-reachable absolute URLs for emergency QR codes.
 // A phone cannot open "http://localhost:3000": localhost on the phone is the phone.
-// Priority: user override (this browser) > non-loopback page origin > backend
-// LAN/auto-detected qr_url > backend qr_base_url > page origin.
+// Priority: user override (this browser) > backend phone-reachable qr_url (which
+// honours PUBLIC_BASE_URL / the request origin / LAN auto-detection) > non-loopback
+// page origin > backend qr_base_url > page origin.
 
 const OVERRIDE_KEY = "lifekey_qr_base_url";
 
@@ -51,12 +52,15 @@ function originOf(url: string | null | undefined): string {
 export function effectiveQrBase(qr: any, browserOrigin: string, override?: string): string {
   const saved = override !== undefined ? override : getQrBaseOverride();
   if (saved) return saved.replace(/\/+$/, "");
-  if (browserOrigin && !isLoopbackBaseUrl(browserOrigin)) return browserOrigin.replace(/\/+$/, "");
+  // The backend knows the configured PUBLIC_BASE_URL and the real request origin.
+  // Prefer its phone-reachable URL over the browser's current origin (which may be
+  // a LAN address or localhost when the portal is opened on this PC).
   const fromQr = originOf(qr?.qr_url);
   if (fromQr && !isLoopbackBaseUrl(fromQr)) return fromQr;
+  if (browserOrigin && !isLoopbackBaseUrl(browserOrigin)) return browserOrigin.replace(/\/+$/, "");
   const base = normalizeBaseUrl(qr?.qr_base_url || "");
-  if (base) return base;
-  return fromQr || browserOrigin;
+  if (base && !isLoopbackBaseUrl(base)) return base;
+  return fromQr || base || browserOrigin;
 }
 
 export function emergencyQrUrl(qr: any, browserOrigin: string, override?: string): string {

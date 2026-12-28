@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Button, Card, Disclaimer, Field, PageHeader, Spinner, inputClass } from "@/components/ui";
 import { api, downloadWithAuth } from "@/lib/api";
+import { emergencyQrUrl, isLoopbackBaseUrl } from "@/lib/qr";
 
 export default function PatientEmergencyPage() {
   return <RequireAuth roles={["patient"]}><AppShell><PatientEmergency /></AppShell></RequireAuth>;
@@ -27,7 +28,10 @@ function PatientEmergency() {
   const reload = useCallback(async () => {
     try {
       const q = await api.myQr(); setQr(q);
-      const url = window.location.origin + q.access_url;
+      // Use the backend's phone-reachable public URL (PUBLIC_BASE_URL / tunnel),
+      // not window.location.origin: on this PC that origin is often localhost or
+      // the LAN IP, which a phone on mobile data cannot open.
+      const url = emergencyQrUrl(q, window.location.origin);
       setImg(await QRCode.toDataURL(url, { width: 240, margin: 1 }));
       setQrErr("");
     } catch (ex: any) {
@@ -78,7 +82,8 @@ function PatientEmergency() {
     } catch (ex: any) { setCardErr(ex.message || "Could not download the emergency card."); }
   }
 
-  const fullUrl = qr ? window.location.origin + qr.access_url : "";
+  const fullUrl = qr ? emergencyQrUrl(qr, window.location.origin) : "";
+  const localOnly = Boolean(fullUrl) && isLoopbackBaseUrl(fullUrl);
 
   return (
     <div>
@@ -94,6 +99,13 @@ function PatientEmergency() {
               ? <p role="alert" className="my-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{qrErr}</p>
               : <div className="my-3 flex h-56 w-56 items-center justify-center rounded-lg border border-lavender-100 bg-white"><Spinner /></div>}
           {fullUrl && <p className="break-all text-xs text-slate-400">{fullUrl}</p>}
+          {localOnly && (
+            <p role="alert" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <strong>This QR link only works on this computer.</strong> A phone cannot open localhost.
+              Open the app through a public tunnel URL, or set <code>PUBLIC_BASE_URL</code> to a phone-reachable address
+              (and clear any saved manual QR address under Identity → “Phone cannot open the QR?”).
+            </p>
+          )}
           <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
             <p className="text-xs text-slate-500">Your patient code (printed on your emergency card)</p>
             <p className="text-lg font-semibold tracking-wide">{preview?.patient_code || "…"}</p>
