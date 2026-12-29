@@ -26,7 +26,7 @@
 - LIFEKEY does **not** issue ABHA numbers or ABHA addresses, and is **not** a government registry or national record-exchange portal.
 - Every core workflow works from the patient's own uploads: smart scan, review, timeline, memory integrity, cited Q&A, appointment prep, sharing, emergency QR.
 - ABDM/ABHA appears only as an **optional connector**, clearly labelled demo-only — never as the product's identity or a prerequisite.
-- The landing page and `/why-lifekey` explain this difference to users; the in-app footer, upload page and Settings repeat it.
+- The dedicated `/why-lifekey` page explains this difference in detail; the in-app footer, upload page and Settings keep the distinction clear without cluttering the concise landing page.
 
 > **Honest status:** real ABDM/ABHA connectivity is **not** implemented in this build. It would require NHA HIU/HIP registration, credentials, callback endpoints and FHIR encryption. The bundled `ABDM_PROVIDER=sandbox_mock` returns synthetic demo data only. See [Integrations](#integrations-honest) and [Known limitations](#known-limitations).
 
@@ -323,7 +323,7 @@ Coverage (backend, `tests/backend/`): registration, login, auth, **RBAC**, patie
 | Export JSON/CSV/FHIR/PDF + deletion request | ✅ |
 | Email ingestion adapter + local import | ✅ adapter + local mode |
 | Optional ABDM/ABHA adapter seam + FHIR export + sandbox mock | ✅ optional connector seam; **not real ABDM, not required** |
-| Patient-owned positioning (vs ABDM/ABHA portal) | ✅ landing + `/why-lifekey` + in-app/connector labels |
+| Patient-owned positioning (vs ABDM/ABHA portal) | ✅ `/why-lifekey` + in-app/connector labels (landing page kept concise) |
 | Diagnostic lab adapter + synthetic demo | ✅ adapter |
 | Background jobs (Redis/Celery-compatible) | ⚙️ optional; inline by default |
 | S3 object storage adapter | ⚙️ local default; adapter seam |
