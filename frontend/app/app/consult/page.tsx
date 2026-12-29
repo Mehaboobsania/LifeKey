@@ -19,14 +19,34 @@ function Consult() {
   const [micOn, setMicOn] = useState(false); const [micAvailable, setMicAvailable] = useState(false);
   const [muted, setMuted] = useState(false); const [voiceOn, setVoiceOn] = useState(true);
   const [summary, setSummary] = useState<any>(null); const [summaryNote, setSummaryNote] = useState(""); const [summaryBusy, setSummaryBusy] = useState(false); const [err, setErr] = useState("");
+  const [sending, setSending] = useState(false); const [sendingSec, setSendingSec] = useState(0);
   const recogRef = useRef<any>(null);
 
   useEffect(() => {
     api.languages().then(l => setLangs(l.languages)).catch(() => {});
-    api.providerStatus().then(setStatus).catch(() => {});
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     setMicAvailable(!!SR);
+    let cancelled = false; let timer: ReturnType<typeof setTimeout> | undefined;
+    const loadStatus = async () => {
+      try {
+        const s = await api.providerStatus();
+        if (cancelled) return;
+        setStatus(s);
+        if (s.translation_warmup === "warming") timer = setTimeout(loadStatus, 4000);
+      } catch {}
+    };
+    // Start loading the offline translation model now so the first send is faster.
+    api.consultationWarmup().catch(() => {}).finally(() => { if (!cancelled) loadStatus(); });
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, []);
+
+  useEffect(() => {
+    if (!sending) { setSendingSec(0); return; }
+    const startedAt = Date.now();
+    setSendingSec(0);
+    const id = setInterval(() => setSendingSec(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [sending]);
 
   async function start() {
     setErr("");
@@ -37,15 +57,17 @@ function Consult() {
   }
 
   async function sendTurn() {
-    if (!consultationId || !input.trim()) return;
+    if (!consultationId || !input.trim() || sending) return;
     const originalLang = speaker === "patient" ? patientLang : doctorLang;
     const target = speaker === "patient" ? doctorLang : patientLang;
+    setErr(""); setSending(true);
     try {
       const t = await api.addTurn(consultationId, { speaker, original_language: originalLang, original_text: input, target_language: target, consent_confirmed: patientConsent && doctorConsent });
       setTurns(prev => [...prev, t]);
       if (voiceOn && !muted) speak(t.translated_text, target);
       setInput("");
-    } catch (ex: any) { setErr(ex.message); }
+    } catch (ex: any) { setErr(ex?.message || "Could not send this turn. Please check the connection and try again."); }
+    finally { setSending(false); }
   }
 
   function speak(text: string, lang: string) {
@@ -114,6 +136,7 @@ function Consult() {
         <Card className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={status.simulation_mode ? "warn" : "success"}>{status.simulation_mode ? "No real translation engine" : status.translation_provider}</Badge>
+            {status.translation_warmup === "warming" && <Badge tone="warn">loading offline translation model…</Badge>}
             <span className="text-xs text-slate-500">speech: {status.speech_provider} · translation: {status.translation_provider} · tts: {status.tts_provider}</span>
           </div>
           <p className="mt-2 text-xs text-slate-600">{status.honest_status}</p>
@@ -132,7 +155,7 @@ function Consult() {
         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={patientConsent} onChange={e => setPatientConsent(e.target.checked)} /> I (patient) consent to capture audio/text for this consultation.</label>
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={doctorConsent} onChange={e => setDoctorConsent(e.target.checked)} /> The doctor consents to capture for this consultation.</label>
         <div className="mt-3"><Button onClick={start} disabled={!patientConsent || !doctorConsent}>Start consultation</Button></div>
-        {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
+        {err && !consultationId && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
       </Card>
 
       {consultationId && (
@@ -161,14 +184,23 @@ function Consult() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <select className={inputClass + " max-w-[10rem]"} value={speaker} onChange={e => setSpeaker(e.target.value as any)}><option value="patient">Patient speaking</option><option value="doctor">Doctor speaking</option></select>
-              <input className={inputClass + " flex-1"} value={input} onChange={e => setInput(e.target.value)} placeholder="Type a turn or use the mic / audio upload…" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); sendTurn(); } }} />
+              <input className={inputClass + " flex-1"} value={input} onChange={e => setInput(e.target.value)} placeholder="Type a turn or use the mic / audio upload…" onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); sendTurn(); } }} />
               <Button variant="secondary" onClick={toggleMic} disabled={!micAvailable}>{micOn ? "Stop mic" : "Mic"}</Button>
               <label className="cursor-pointer rounded-lg border border-lavender-200 px-3 py-2 text-sm text-lavender-600 hover:bg-lavender-50">
                 Upload audio
                 <input type="file" accept="audio/*" className="hidden" onChange={uploadAudio} />
               </label>
-              <Button onClick={sendTurn}>Send turn</Button>
+              <Button onClick={sendTurn} disabled={sending || !input.trim()}>{sending ? "Translating…" : "Send turn"}</Button>
             </div>
+            {sending && (
+              <p role="status" className="mt-2 rounded-lg bg-lavender-50 px-3 py-2 text-xs text-slate-700">
+                Translating offline…{sendingSec >= 2 ? ` (${sendingSec}s)` : ""}{" "}
+                {sendingSec >= 5
+                  ? "The local translation model is loading on this computer; the first send after a restart can take up to about 2 minutes. Please keep this page open — your text is kept until it finishes."
+                  : "Please wait, your turn is being translated."}
+              </p>
+            )}
+            {err && consultationId && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
             <p className="mt-2 text-xs text-slate-500">Type in the selected language&apos;s own script (e.g. తెలుగు, हिन्दी) — the offline model does not translate romanized text such as &quot;naaku thala noppi&quot;; use the mic or Upload audio for speech. Uploaded audio is transcribed in memory and not retained. Original speech transcription is preserved separately from translated text. Unclear medication names/dosages are never invented.</p>
           </Card>
 

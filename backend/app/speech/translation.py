@@ -461,8 +461,17 @@ class _NllbWorker:
 
 
 _WORKER_LOCK = threading.Lock()
+_WARM_LOCK = threading.Lock()
+_WARM_STATE = "idle"  # idle | warming | ready | failed
 _nllb_worker = _NllbWorker()
 atexit.register(_nllb_worker.stop)
+
+
+def warmup_state() -> str:
+    """Current state of the offline NLLB worker (idle/warming/ready/failed)."""
+    if _WARM_STATE == "ready" and not _nllb_worker.running():
+        return "idle"
+    return _WARM_STATE
 
 
 def warmup_nllb() -> bool:
@@ -477,6 +486,29 @@ def warmup_nllb() -> bool:
         return _nllb_worker.call({"op": "warmup"}, timeout=300.0) == "__warm__"
 
 
+def _background_warmup() -> None:
+    global _WARM_STATE
+    ok = warmup_nllb()
+    _WARM_STATE = "ready" if ok else "failed"
+
+
+def start_warmup_async() -> str:
+    """Kick off loading the offline translation model without blocking the request."""
+    global _WARM_STATE
+    if provider_name() != "nllb_local":
+        return warmup_state()
+    with _WARM_LOCK:
+        if _nllb_worker.running():
+            if _WARM_STATE != "warming":
+                _WARM_STATE = "ready"
+            return warmup_state()
+        if _WARM_STATE == "warming":
+            return "warming"
+        _WARM_STATE = "warming"
+    threading.Thread(target=_background_warmup, name="lifekey-nllb-warmup", daemon=True).start()
+    return "warming"
+
+
 def release_nllb() -> bool:
     """Terminate the NLLB worker so its RAM returns to the OS immediately.
 
@@ -484,16 +516,21 @@ def release_nllb() -> bool:
     the process, so the only reliable way to release NLLB's ~3.5 GB is to stop
     its worker process. Skips (False) while a translation is in progress.
     """
+    global _WARM_STATE
     if not _WORKER_LOCK.acquire(blocking=False):
         return False
     try:
-        return _nllb_worker.stop()
+        stopped = _nllb_worker.stop()
+        if stopped or not _nllb_worker.running():
+            _WARM_STATE = "idle"
+        return stopped
     finally:
         _WORKER_LOCK.release()
 
 
 def _nllb_local_translate(text: str, source_language: str, target_language: str) -> TranslationResult | None:
     """REAL local machine translation using pretrained NLLB-200 (no LIFEKEY training)."""
+    global _WARM_STATE
     try:
         tgt = _NLLB_LANG.get(target_language)
         if not tgt:
@@ -527,7 +564,10 @@ def _nllb_local_translate(text: str, source_language: str, target_language: str)
                 timeout=300.0,
             )
         if not translated or translated == "__warm__":
+            if _WARM_STATE == "ready":
+                _WARM_STATE = "idle"
             return None
+        _WARM_STATE = "ready"
         return TranslationResult(text, translated, source_language, target_language, "nllb_local", 0.75, False,
                                  note="Pretrained NLLB-200 local model; output not medically verified; never invents medication/dosage; human check.")
     except Exception:

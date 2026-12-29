@@ -131,6 +131,7 @@ export const api = {
   // consultations
   languages: () => req("/consultations/languages"),
   providerStatus: () => req("/consultations/provider-status"),
+  consultationWarmup: () => req("/consultations/warmup", { method: "POST" }),
   translate: (text: string, source_language: string, target_language: string) => req(`/consultations/translate${qs({ text, source_language, target_language })}`, { method: "POST" }),
   transcribe: (form: FormData) => req("/consultations/transcribe", { method: "POST", body: form }),
   startConsultation: (body: any) => req("/consultations", { method: "POST", body: JSON.stringify(body) }),

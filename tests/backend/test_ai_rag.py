@@ -131,6 +131,18 @@ def test_provider_status_honest(client):
     assert "simulation_mode" in s
 
 
+def test_consultation_warmup_endpoint(client):
+    tok, _ = _patient(client)
+    r = client.post(f"{API}/consultations/warmup", headers=auth(tok))
+    assert r.status_code == 200
+    body = r.json()
+    assert "provider" in body and "translation_warmup" in body
+    assert body["translation_warmup"] in ("idle", "warming", "ready", "failed")
+    assert client.post(f"{API}/consultations/warmup").status_code == 401
+    status = client.get(f"{API}/consultations/provider-status", headers=auth(tok)).json()
+    assert "translation_warmup" in status
+
+
 def test_translation_endpoint(client):
     tok, _ = _patient(client)
     r = client.post(f"{API}/consultations/translate", headers=auth(tok), params={"text": "hello", "source_language": "en", "target_language": "te"}).json()

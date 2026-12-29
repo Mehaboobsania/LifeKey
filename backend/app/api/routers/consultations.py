@@ -28,7 +28,7 @@ from app.speech.speech_providers import (
     tts_available,
     tts_provider_name,
 )
-from app.speech.translation import provider_name, translate, translation_capabilities
+from app.speech.translation import provider_name, start_warmup_async, translate, translation_capabilities, warmup_state
 
 router = APIRouter(prefix="/consultations", tags=["consultations"])
 
@@ -58,6 +58,7 @@ def provider_status():
         "tts_server_available": tts_available(),
         "browser_tts_supported_hint": "Browser speechSynthesis used client-side when available.",
         "simulation_mode": simulation_mode,
+        "translation_warmup": warmup_state(),
         "translation_capabilities": translation_capabilities(),
         "speech_capabilities": speech_capabilities(),
         "honest_status": (
@@ -69,6 +70,18 @@ def provider_status():
         "audio_retention_default": False,
         "requires_explicit_consent": True,
     }
+
+
+@router.post("/warmup")
+def warmup_translation(principal: Principal = Depends(get_current_user)):
+    """Start loading the offline translation model in the background (idempotent).
+
+    The first NLLB translation after the backend (or an LLM call) released the
+    worker can take up to ~2 minutes on CPU. The consult page calls this on open
+    so the model is ready (or loading) before the user sends the first turn.
+    """
+    start_warmup_async()
+    return {"provider": provider_name(), "translation_warmup": warmup_state()}
 
 
 @router.post("/transcribe")
